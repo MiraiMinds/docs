@@ -93,8 +93,8 @@ whose call it is from those and your own records, and answers with:
 | `reply_language`, `summary_language` | The language the agent replies in, and the one the summary is written in, as words (`Hindi`, `Gujarati`). |
 | `call_settings` | The voice and languages for this call. See [call settings](/v2/calls#call-settings). |
 
-Each value you want in the prompt is at most 512 characters, so keep
-`instructions` short. Save the call `id` against the user: the webhook in
+Each value you want in the prompt is at most 4,096 characters. Keep
+`instructions` short anyway, because the prompt is on the latency path. Save the call `id` against the user: the webhook in
 step 4 uses it to find whose call it was.
 
 <Note>

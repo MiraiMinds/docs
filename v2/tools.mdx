@@ -972,7 +972,7 @@ budget, separate from any wait for analysis.
 - Request and response bodies are limited to 256 KB; URLs to 2,048 characters;
   headers and query entries to 20 each.
 - jq transforms have a 100 ms budget and 64 KB output limit. Up to 16 selected
-  fields can be promoted, each with a maximum value length of 512 characters.
+  fields can be promoted, each with a maximum value length of 2,048 characters.
 - Retries apply to timeouts, connection failures, and server errors. Client
   errors, blocked destinations, and transform failures are not retried.
 - Tool executions currently have no separate charge. Calls and callbacks use

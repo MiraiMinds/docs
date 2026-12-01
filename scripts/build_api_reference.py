@@ -161,6 +161,10 @@ SKIP_POSTMAN = {
 #: path-parameter names. The contract's own summary becomes the description.
 CONTRACT_ONLY = {
     ("POST", "/v2/tts/stream/tokens"): ("Mint stream tokens", "Text to speech", {}),
+    #: Live since conductor v0.2.408; the console's Postman collection has no
+    #: request for it yet (v2/refusals documents it). Add one in mirai-voice
+    #: scripts/postman/spec and drop this line for a page with worked examples.
+    ("GET", "/v2/account/refusals"): ("List refused requests", "Calls", {}),
 }
 
 #: Short descriptions for path parameters, by the name used in the path.

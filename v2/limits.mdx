@@ -90,6 +90,12 @@ consequences:
 - Submitting a burst does not fail; it builds a queue that drains at your
   concurrency.
 
+On a Mirai number (the shared line, or a number you rent from Mirai), a call
+also waits when the carrier has no free line, and it ends `queue-timeout`,
+unbilled, if it is still waiting after 30 minutes. A number on your own carrier
+account or SIP trunk follows your carrier's limits instead. See
+[pacing and the call queue](/v2/calls#pacing-and-the-call-queue).
+
 A [Realtime session](/v2/realtime#limits) holds its socket open, so it cannot
 wait in the queue. Sessions count towards the same concurrent calls. When no
 voice slot is free, a session is refused with `429 concurrency_limit` and
@@ -223,7 +229,7 @@ See the [STT quickstart](/v2/stt-quickstart#limits) and the
 | Request body | 1 MB |
 | `system_prompt` | 16,000 characters, on the agent or [per call](/v2/calls#per-call-prompt) |
 | `first_message` | 500 characters, on the agent or per call |
-| `variables` | 32 keys, 512 characters per value |
+| `variables` | 32 keys; 4,096 characters per value, or 49,152 for an input the agent's `input_schema` declares as an object, an array or a string with `maxLength` above 4,096; 64 KB (65,536 bytes) for the whole map. See [variables](/v2/calls#how-long-a-value-can-be). |
 | `metadata` | 16 keys; key 1–40 characters (ASCII letters, digits, `_` `.` `:` `-`; starts with a letter, digit or `_`); value 256 characters; 4 KB serialized |
 | `max_duration_secs` | 30–1800, default 300 |
 | `webhook_url` | HTTPS only, 2,048 characters |
@@ -344,7 +350,7 @@ with `400 invalid_request`.
 | `max_duration_secs` | 30–1800 | Defaults to the agent's. |
 | `budget_paise` | positive integer | Paise, not rupees. Omit for no cap. |
 | `name` | 120 characters | |
-| Contact `variables` | 32 keys, 512 chars per value | Same rule as call variables. |
+| Contact `variables` | 32 keys, 4,096 characters per value | Same rule as [call variables](/v2/calls#how-long-a-value-can-be): up to 49,152 for an input declared as long, 64 KB for the whole map. |
 | `keyterms` | 100 terms, each 1–50 characters and at most 5 words | A call listens for at most 200: the campaign's, then the agent's. See [words to catch](/v2/keyterms#rules-and-limits). |
 
 Bad contact rows do **not** fail the batch: they come back by index in
@@ -467,11 +473,13 @@ and you do not need your own scheduler in front of it.
 }
 ```
 
-**On a single [`POST /v2/calls`](/v2/calls#create-a-call) there is no window.**
-A direct call is an explicit instruction to ring one number now, and it will
-dial at 02:00 IST if you ask it to. To get calling hours for one person, add
-them as a contact to an [always-on campaign](/v2/campaigns#contact-schedule).
-Otherwise, enforce the window for those calls in your own scheduler:
+**A single [`POST /v2/calls`](/v2/calls#create-a-call) gets the TRAI window
+only.** A call to an Indian (+91) number outside 09:00 to 21:00 IST is refused
+with `422 outside_calling_hours`, and `Retry-After` gives the seconds until
+09:00 IST. Inside those hours a direct call rings at once. To get narrower hours
+for one person, add them as a contact to an
+[always-on campaign](/v2/campaigns#contact-schedule). Otherwise, enforce your
+window for those calls in your own scheduler:
 
 ```python
 from datetime import datetime
@@ -481,7 +489,7 @@ IST = ZoneInfo("Asia/Kolkata")
 
 def within_calling_window(now=None) -> bool:
     now = now or datetime.now(IST)
-    return 9 <= now.hour < 21
+    return 10 <= now.hour < 19  # your own window, inside TRAI's 09:00 to 21:00
 ```
 
 ### Consent and DNC/DND
@@ -548,7 +556,7 @@ recording for that call, and a workspace with recording turned off refuses
 | Campaign budget cap | ✅ campaign pauses, `pause_reason: budget_exhausted` |
 | [Sub-workspace spending limit](/v2/sub-workspaces#spending-limits) | ✅ `402 spend_limit_reached`; campaigns pause, `pause_reason: spend_limit_reached` |
 | Calling window — **campaigns** | ✅ `slots` + `timezone`, evaluated in local time every tick |
-| Calling window — single `POST /v2/calls` | ❌ your scheduler |
+| Calling window — single `POST /v2/calls` | ✅ TRAI hours for +91 numbers (`422 outside_calling_hours`); ❌ narrower hours are your scheduler's |
 | Your own opt-out list | ✅ [`/v2/dnc`](/v2/dnc), checked on every call (`422 do_not_call`) and at dial time on every campaign |
 | "Stop calling me" on a call, and TRAI complaints | ✅ added to your do-not-call list for you |
 | National DND / NCPR scrubbing | ❌ your list |

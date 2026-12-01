@@ -60,7 +60,14 @@ Because the phone has not rung yet. `202` means queued. The outcome arrives by
 **How long until the phone rings?**
 Normally a couple of seconds after the `202`. If you are at your concurrency
 ceiling, the call waits in `queued` until a slot frees up. We queue it instead
-of rejecting it, so going over the ceiling never returns `429`.
+of rejecting it, so going over the ceiling never returns `429`. On a Mirai
+number, a call also waits while the carrier has no free line, for up to 30
+minutes. See [pacing and the call queue](/v2/calls#pacing-and-the-call-queue).
+
+**My calls were refused, but I can't find them anywhere. Where are they?**
+A refused request never becomes a call, so it isn't in your call list. Every
+refusal is recorded: see [Refused requests](/v2/refusals), or **Developers →
+Refused requests** in the console.
 
 **Can I do inbound calls?**
 Yes. First **buy a dedicated number through Mirai** or **connect your own

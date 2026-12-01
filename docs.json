@@ -75,6 +75,7 @@
               "v2/web-calls",
               "v2/realtime",
               "v2/campaigns",
+              "v2/calls-or-campaigns",
               "v2/phone-numbers",
               "v2/sip-trunk",
               "general/campaign",
@@ -139,6 +140,7 @@
             "group": "Reference",
             "pages": [
               "v2/errors",
+              "v2/refusals",
               "v2/limits",
               "v2/faq",
               "general/roadmap"
@@ -199,7 +201,8 @@
               "GET /v2/calls/{call_id}/analysis",
               "POST /v2/calls/{call_id}/analysis/retry",
               "POST /v2/calls/{call_id}/analysis/delivery/retry",
-              "POST /v2/calls/{call_id}/post_call/rerun"
+              "POST /v2/calls/{call_id}/post_call/rerun",
+              "GET /v2/account/refusals"
             ]
           },
           {

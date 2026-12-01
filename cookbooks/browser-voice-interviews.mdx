@@ -129,7 +129,7 @@ in touch, and end the call.
 ```
 
 The `{{placeholders}}` are filled per interview from the call's `variables`
-(up to 32 variables, 512 characters each). One agent then serves every
+(up to 32 variables, 4,096 characters each). One agent then serves every
 candidate for that role type. See the [prompting guide](/v2/prompting-guide) for
 more on writing for voice.
 
@@ -151,7 +151,7 @@ it talks. Move each part to where it is used:
 | Part of your guide | Where it goes |
 | :--- | :--- |
 | Scoring rubric, score bands, red flags, what "good" looks like | `analysis.prompt` (2,000 characters) and `analysis.output_schema`. They run after the call and never slow the conversation. |
-| Everything specific to one candidate or role: name, role, focus areas, short background | `variables`: up to 32, 512 characters each, filled into `{{placeholders}}`. |
+| Everything specific to one candidate or role: name, role, focus areas, short background | `variables`: up to 32, 4,096 characters each, filled into `{{placeholders}}`. |
 | The personalised greeting | The call's `first_message`, written in full by your backend. |
 | Rules for time: pacing, wrapping up, closing | The call's `timing` and, if needed, [time checks](#optional-give-the-interviewer-time-checks). |
 | Several interview formats in one guide | One agent per format. |
