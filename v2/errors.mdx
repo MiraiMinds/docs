@@ -69,6 +69,16 @@ for `flow_generation_failed`.
 | `code` | Stable, `snake_case`, machine-readable. **Branch on this.** |
 | `message` | Written for a developer reading a log. It is not stable, so never parse it or show it to an end user verbatim. |
 
+## Find refused requests
+
+A refused call never becomes a call, so it has no call id, sends no webhook and
+is not in your call list. We record every `4xx` answer to `POST /v2/calls`
+(apart from `409 duplicate_call`) and every contact a campaign rejects. Read
+them with [`GET /v2/account/refusals`](/v2/refusals#read-them-with-the-api) or
+in the console under **Developers → Refused requests**. Your workspace's owners
+get an email when one kind of refusal happens 10 times within an hour. See
+[Refused requests](/v2/refusals).
+
 ## Status codes
 
 | Status | Meaning | Retry? |
@@ -114,6 +124,7 @@ Grouped by area. Each links to the page with the detail.
 | :--- | :--- | :--- | :--- |
 | `duplicate_call` | `409` | A request with this `Idempotency-Key` is still being processed. | Not an error on a retry. No second call was placed. |
 | `do_not_call` | `422` | The number is on your [do-not-call list](/v2/dnc): you added it, the person asked on a call not to be called again, or they filed a TRAI complaint. Nothing was reserved, dialled or charged. | Don't call it. If the person has since asked you to call, [remove the number](/v2/dnc#remove-a-number) first. |
+| `outside_calling_hours` | `422` | A phone call to an Indian (+91) number outside 09:00 to 21:00 IST, the hours TRAI allows. Nothing was dialled or charged. | Send it after `Retry-After` (09:00 IST), or add the person to an [always-on campaign](/v2/campaigns#always-on-campaigns), which waits for its calling hours. |
 | `do_not_call_complaint` | `409` | `DELETE /v2/dnc/{phone}` for a person who filed a TRAI complaint. | The number stays on the list. |
 | `conflict` | `409` | Not allowed in the current state, such as aborting a call that has ended. | Read the resource's `status` first. |
 | `content_removed` | `410` | The call's recording, transcript or analysis was deleted after your workspace's [retention period](/v2/limits#workspace-retention-period). The call record is still there. | Don't retry. Fetch what you need before the period ends. |
@@ -178,6 +189,7 @@ saved.
 | `window_closed` | `409` | The [calling window](/v2/campaigns#calling-window) can never open again before `end_date`. | Extend `end_date` or widen `slots`, then start again. |
 | `request_in_progress` | `409` | A create or add-contacts request with this `Idempotency-Key` is still being answered. | [Retry after a moment](/v2/campaigns#safe-retries-with-idempotency-key) to get the first answer. Nothing was created twice. |
 | `contact_expired` | `409` | [Call a contact again](/v2/campaigns#call-a-contact-again) after its `expires_at` has passed. | The contact is final. If the call is still needed, add a new contact. |
+| `contact_rejected` | `400` | How [Refused requests](/v2/refusals) lists a row from `contacts_rejected`. The request itself was answered `200` or `201`, and the row's `reason` is the message. | Fix the row and add it again. |
 | `fleet_offline` | `503` | Speech capacity is offline, so a [campaign start](/v2/campaigns#start-a-campaign) was refused. Nothing was charged. | Honour `Retry-After` (300 s) and start again. |
 | `campaigns_unavailable` | `503` | Campaigns are not enabled for your workspace. | [Ask us to enable them](mailto:help@miraiminds.co?subject=Enable%20campaigns). Retrying won't clear it. |
 
@@ -402,6 +414,10 @@ To handle every error, branch on the status first and then on the code.
   the same way. `503 campaigns_unavailable` and `503 transcription_unavailable`
   belong in this group too, because they clear only when the feature is
   provisioned.
+- **Alert on `4xx`.** Log `code` and `message`, and alert when they repeat:
+  the same request keeps failing until someone changes it. We also
+  [record them for you](/v2/refusals) and email your owners when one repeats,
+  but your own code sees each one as it happens.
 - **`402` is retryable only after you add credit**, not on a timer. See
   [Out of credit](#out-of-credit).
 - **Always send `Idempotency-Key` on `POST /v2/calls`.** A timeout does not

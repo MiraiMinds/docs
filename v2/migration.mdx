@@ -125,7 +125,7 @@ and reads every call of that agent that connected.
 | `phoneNumber` | `to` | Must be E.164: `+`, the country code and the number, 8 to 15 digits, such as `+919876543210`. Anything else is `400 invalid_request`. v1 only recommended it. |
 | `assistant` | `agent_id` | An `agt_…` ID. |
 | `callbackUrl` | `webhook_url` | HTTPS. Applies to this call only. A campaign has its own `webhook_url`. |
-| `payload` | `variables` | A flat map of strings, at most 32 keys and 512 characters per value. Flatten nested v1 payloads into keys of their own, such as `customer_first_name`, and use the same names in your prompt's `{{placeholders}}`. |
+| `payload` | `variables` | A flat map of strings, at most 32 keys and 4,096 characters per value (see [variables](/v2/calls#how-long-a-value-can-be) for longer inputs). Flatten nested v1 payloads into keys of their own, such as `customer_first_name`, and use the same names in your prompt's `{{placeholders}}`. |
 | `metadata` | `metadata` | Returned on the call and on every webhook as `data.call.metadata`. At most 16 keys of 1 to 40 characters (letters, digits, `_ . : -`), string values of up to 256 characters, 4 KB in all. A nested object is refused, so flatten it. The agent never sees it. |
 | `priority` | — | No equivalent. |
 | `systemPrompt` (web calls) | `system_prompt` | The prompt for this call only, on phone and browser calls. |

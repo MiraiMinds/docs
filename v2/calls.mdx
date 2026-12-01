@@ -230,6 +230,8 @@ for control flow; use `ended_reason` for analytics and support.
 | `spend_limit_reached` | `failed` | The call's [sub-workspace](/v2/sub-workspaces) is at its [spending limit](/v2/sub-workspaces#spending-limits): what is left of the limit couldn't hold the call's worst case, or for an incoming call couldn't cover one minute, so it never started. An incoming caller is not answered. Not billed. |
 | `agent-unavailable` | `failed` | An incoming call that no agent could take. The number has no agent, or its agent is missing, a draft or archived, runs a flow your plan's model can't run, or needs an input an incoming call can't supply. A WhatsApp number or integration that is switched off ends this way too. The caller is not answered. Not billed. |
 | `setup-timeout` | `failed` | An incoming call we couldn't get ready before the caller's ring ran out. Not billed. |
+| `queue-timeout` | `failed` | A phone call on a Mirai number waited 30 minutes in `queued` and no line came free for it. It is never dialled late. See [pacing and the call queue](#pacing-and-the-call-queue). Not billed. |
+| `carrier-busy` | `failed` | The carrier had no free line for a campaign's call. The campaign places it again without using one of the contact's attempts. A call you place with `POST /v2/calls` on a Mirai number waits in the queue instead. Not billed. |
 | `skipped-by-condition` | `aborted` | A pre-call [`skip_call`](/v2/tools#skip-when-a-condition-holds) matched, or your [WhatsApp resolver](/cookbooks/whatsapp-calling-for-partners) answered `allow: false`. Nothing was dialled, and an incoming caller is not answered. Free. |
 | `precall-tool-failed` | `failed` | A pre-call tool with `on_failure: "abort"` failed or ran out of time. Nothing was dialled, and an incoming caller is not answered. Free. |
 | `aborted-by-api` | `aborted` | You called [`POST /abort`](#abort-a-call). An abort produces this reason and no other. |
@@ -281,7 +283,7 @@ POST /v2/calls
 | `agent_id` | string | yes | The agent to run. |
 | `channel` | string | no | `phone` (default) or `web`. `web` runs the call in a browser. See [Browser calls](/v2/web-calls). |
 | `to` | string | phone only | E.164, e.g. `+919876543210`. Required for phone calls. Refused with `400 invalid_request` on `channel: "web"`. |
-| `variables` | object | no | Flat string map substituted into the agent's prompt. See [variables](#variables). |
+| `variables` | object | no | Values filled into the agent's prompt: up to 32 keys and 4,096 characters per value, more for an input the agent declares as long. See [variables](#variables). |
 | `metadata` | object | no | Your own identifiers, up to 16 string keys and values. Returned unchanged on the call and in every webhook. Never shown to the agent. See [metadata](#metadata). |
 | `first_message` | string | no | The opening line for this call only, up to 500 characters. Replaces the agent's `first_message`; `{{variable}}` placeholders work the same way. Refused for a [node-based agent](/v2/node-agents), whose start node opens the call. |
 | `system_prompt` | string | no | The agent's instructions for this call only, 1 to 16,000 characters. Replaces the agent's `system_prompt`; `{{variable}}` placeholders are filled from `variables`. Refused on `channel: "realtime"` and for a [node-based agent](/v2/node-agents). Never returned on the call or in webhooks. See [per-call prompt](#per-call-prompt). |
@@ -400,11 +402,42 @@ adds them, because the page also needs an audio link:
 | `ws_url_expires_at` | When an unused `ws_url` stops working. |
 | `events_url` | The [live event stream](/v2/live-events). Reusable for the call and for one hour after it ends. |
 
+### Pacing and the call queue
+
+A phone call that rings from a Mirai number waits in a queue when the carrier
+has no free line, instead of failing. A Mirai number is the Mirai shared line
+or a number you [rent from Mirai](/v2/phone-numbers#rent-a-number-from-mirai),
+on any of our carriers, VoiceLink numbers included.
+
+- Send calls as fast as your key's [request rate](/v2/limits#request-rate)
+  allows. Each one answers `202` with `status: "queued"`.
+- They ring in the order you placed them, at a steady pace for your workspace
+  (a short burst, then about one a second), as your
+  [concurrency](/v2/limits#concurrency) and the carrier allow.
+- A call the carrier has no line for goes back in the queue and is placed
+  again. Nothing rings and nothing is charged while it waits.
+- A call still waiting after 30 minutes ends `failed` with
+  `ended_reason: "queue-timeout"`. It is never dialled late, and it is not
+  billed.
+- [Aborting](#abort-a-call) a waiting call ends it at once.
+- The queue holds 500 calls accepted and not yet ended. After that,
+  `POST /v2/calls` answers `429 rate_limited` with `Retry-After`. See
+  [queue depth](/v2/limits#queue-depth).
+
+A number on your own carrier account or [SIP trunk](/v2/sip-trunk) is not
+queued this way, because your carrier's limits apply to it. We place each call
+as soon as a voice slot is free, and a call your carrier refuses ends `failed`.
+Pace those calls yourself, or add the people to a [campaign](/v2/campaigns),
+which paces its calls on every kind of number.
+
+For a steady flow of calls through the day, an always-on campaign also handles
+calling hours and retries. See [Direct calls or campaigns](/v2/calls-or-campaigns).
+
 ### Errors
 
 | Status | `error.code` | Cause |
 | :--- | :--- | :--- |
-| `400` | `invalid_request` | Missing `agent_id`/`to`, `to` not E.164, `to` sent with `channel: "web"`, `max_duration_secs` out of range, invalid `metadata`, `first_message`, `system_prompt`, `timing` or [`call_settings`](#call-settings), or `system_prompt` sent with `channel: "realtime"`. `error.message` names the field. |
+| `400` | `invalid_request` | Missing `agent_id`/`to`, `to` not E.164, `to` sent with `channel: "web"`, `max_duration_secs` out of range, a [variable](#how-long-a-value-can-be) that is too long, invalid `metadata`, `first_message`, `system_prompt`, `timing` or [`call_settings`](#call-settings), or `system_prompt` sent with `channel: "realtime"`. `error.message` names the field. |
 | `401` | `unauthorized` | Bad or missing key |
 | `402` | `insufficient_balance` | Wallet cannot cover the first minute at your tier. We check before we dial, so there is no partial charge. See [Wallet](/v2/wallet#402-insufficient-balance). |
 | `402` | `spend_limit_reached` | Sent with a sub-workspace's header when that brand's remaining [spending limit](/v2/sub-workspaces#spending-limits) can't cover one minute of the call. Nothing is dialled or charged. |
@@ -418,9 +451,17 @@ adds them, because the page also needs an audio link:
 | `409` | `flow_first_message_unsupported` | `first_message` sent for a node-based agent. Its start node's `greeting` opens the call; personalise it with `variables`. |
 | `409` | `flow_system_prompt_unsupported` | `system_prompt` sent for a node-based agent. Its nodes' prompts run the call; personalise them with `variables`. |
 | `422` | `do_not_call` | `to` is on your [do-not-call list](/v2/dnc). Nothing was reserved, dialled or charged. See [do-not-call is always on](#do-not-call-is-always-on). |
+| `422` | `outside_calling_hours` | `to` is an Indian (+91) number and it is outside 09:00 to 21:00 IST, the hours TRAI allows. `Retry-After` gives the seconds until 09:00 IST. Nothing was dialled or charged. |
 | `429` | `rate_limited` | Request rate exceeded, or your queue is full (500 calls accepted and not yet ended); `error.message` says which. Going over your concurrency cap does not return 429: those calls wait in the queue. Honour `Retry-After`. See [Limits](/v2/limits). |
 | `429` | `at_capacity` | Every line on the deployment is busy. `Retry-After: 30`. Nothing was charged. |
 | `501` | `tier_unavailable` | `tier` names a tier that is not enabled on this deployment |
+
+A refused request never becomes a call, so it has no call id and sends no
+webhook. We record every one, apart from `409 duplicate_call`. Read them with
+[`GET /v2/account/refusals`](/v2/refusals) or in the console under
+**Developers → Refused requests**, and we email your workspace's owners when
+one kind of refusal repeats. Log and alert on `4xx` answers in your own code
+as well. See [Refused requests](/v2/refusals).
 
 ### Do-not-call is always on
 
@@ -430,10 +471,11 @@ a person who asked on an earlier call not to be called again, and a person who
 filed a TRAI complaint about an unwanted call. It cannot be turned off.
 `error.message` says which applies.
 
-`POST /v2/calls` rings as soon as it can and has no calling hours of its own.
-For calling hours, a not-before time, an expiry or a priority, add the person
-as a contact to an [always-on campaign](/v2/campaigns#contact-schedule)
-instead.
+`POST /v2/calls` rings as soon as it can. Its only calling hours are the ones
+TRAI sets for Indian (+91) numbers: outside 09:00 to 21:00 IST the call is
+refused with `422 outside_calling_hours`. For your own calling hours, a
+not-before time, an expiry or a priority, add the person as a contact to an
+[always-on campaign](/v2/campaigns#contact-schedule) instead.
 
 ### Variables
 
@@ -460,6 +502,47 @@ you send them.
 - On a [node-based agent](/v2/node-agents#variables-in-node-text), variables
   fill the node prompts, the start node's greeting and extraction prompts.
   Transition conditions are not filled in.
+
+#### How long a value can be
+
+| What | Limit |
+| :--- | :--- |
+| Keys | 32 |
+| One value | 4,096 characters |
+| One value the agent's `input_schema` declares as an object, an array, or a string with `maxLength` above 4,096 | 49,152 characters. An object or array counts as its JSON text. |
+| The whole `variables` map | 64 KB (65,536 bytes) |
+
+A value over its limit is refused with `400 invalid_request`, and nothing is
+dialled. The message names the key and the limit:
+
+```json title="400 Bad Request"
+{
+  "error": {
+    "code": "invalid_request",
+    "message": "variables[\"calendar\"] is 5210 characters, the maximum is 4096; declare it in the agent's input_schema as an object, an array or a string with maxLength above 4096 to send up to 49152"
+  }
+}
+```
+
+To send a longer value, such as a week of free slots or an order history,
+declare it in the agent's `input_schema` as a long string:
+
+```json
+{
+  "input_schema": {
+    "type": "object",
+    "properties": {
+      "customer_name": { "type": "string" },
+      "calendar": { "type": "string", "maxLength": 20000 }
+    }
+  }
+}
+```
+
+A value that grows over time, like a calendar, can pass every test and then
+start failing in production. Every call refused this way is listed in
+[Refused requests](/v2/refusals), and your workspace's owners get an email when
+it keeps happening.
 
 #### Time and weekday
 

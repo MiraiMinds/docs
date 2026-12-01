@@ -250,6 +250,7 @@ accepted. It stays `play` and sleeps until the window opens.
 | :--- | :--- | :--- |
 | `retry_count` | 0–5 | Retries **after** the first attempt. `1` means up to 2 attempts total. |
 | `re_attempt_period_secs` | 60–86400 | Minimum wait before a contact becomes eligible again. |
+| `retry_slots` | 0–4 × `{start, end}` | The hours of the day, in the campaign's `timezone`, that a retry may ring in. Default `[]`: retries ring whenever `slots` allow. |
 
 Only outcomes that never reached a human are retried: `no_answer`, `busy` and
 `failed`. `completed`, `voicemail` and `timeout` all produced live media, which
@@ -258,6 +259,22 @@ than not calling at all.
 
 A retry that comes due outside the calling window waits for the window to open.
 The retry wait is a minimum, and the actual retry can come later.
+
+With `retry_slots`, a retry rings only inside one of them, at the first moment
+inside a retry slot at or after its usual time. Its `eligible_at` says when. A
+retry due after the day's last retry slot waits for the first one the next day.
+Each retry slot must lie inside `slots` and follows the same rules (in India,
+within 09:00 to 21:00 IST). First calls are never held back, and neither is a
+call placed again after it failed on our side. You can change `retry_slots`
+with [`PATCH`](#update-a-campaign) while the campaign runs; `[]` turns them off.
+
+<Tip>
+Space retries by hours. Across the platform, a second attempt after an
+unanswered call connects about 24% of the time within 15 minutes, and about 33%
+one to three hours later. `re_attempt_period_secs: 7200` with a `retry_count`
+of 1 or 2 suits most lists. See
+[Direct calls or campaigns](/v2/calls-or-campaigns#space-retries-by-hours).
+</Tip>
 
 ## Budget and pacing
 
@@ -471,7 +488,9 @@ as your system produces it, such as a new order or a new lead, instead of
 placing single calls. Every number then gets calling hours, pacing and retries,
 which [`POST /v2/calls`](/v2/calls#create-a-call) does not do, and can carry
 its own not-before time, expiry and priority (see
-[contact schedule](#contact-schedule)).
+[contact schedule](#contact-schedule)). To decide between the two, and to move
+an integration from direct calls to an open campaign, see
+[Direct calls or campaigns](/v2/calls-or-campaigns).
 
 You can set `always_on`:
 
@@ -704,6 +723,7 @@ POST /v2/campaigns
 | `max_concurrent` | integer | no | 1–50. Default `1`. |
 | `retry_count` | integer | no | 0–5. Default `0`. |
 | `re_attempt_period_secs` | integer | no | 60–86400. Default `900`. |
+| `retry_slots` | array | no | 0–4 × `{start, end}` as `HH:MM`, each inside `slots`. Retries ring only inside them. Default `[]`. See [retries](#retries). |
 | `max_duration_secs` | integer | no | 30–1800. Defaults to the agent's. |
 | `budget_paise` | integer | no | Positive paise. Omit for no cap. |
 | `webhook_url` | string | no | HTTPS. Gets `campaign.*` **and** `call.*` events, and the `phone_number.*` and `phone_pool.*` events for numbers and pools the campaign calls from. |
@@ -805,8 +825,14 @@ Two things do fail the whole request: more than 1000 rows
 (`400 invalid_request`) and a malformed body. Every other problem is reported
 per row.
 
-`variables` follow the same rules as [call variables](/v2/calls#variables) (a
-flat string map, 32 keys, 512 characters per value) and fill the same
+Each rejected row is also recorded in [Refused requests](/v2/refusals) with the
+code `contact_rejected`, so a feed that keeps sending bad rows shows up in the
+console, and by email to your workspace's owners, even when your code doesn't
+read `contacts_rejected`.
+
+`variables` follow the same rules as [call variables](/v2/calls#how-long-a-value-can-be)
+(32 keys, 4,096 characters per value, up to 49,152 for an input the agent's
+`input_schema` declares as long, 64 KB in all) and fill the same
 `{{placeholders}}` in the agent's prompt. `id` is your own key for the row. If
 you omit it, we mint one.
 
@@ -1791,9 +1817,11 @@ curl -N https://sandbox.voice.miraiminds.co/v2/calls/call_01K7QB4M8N3P6R2S5T7V9W
    `19:00`. See [calling rules](/v2/limits#india-calling-rules).
 3. **Budget every campaign.** `budget_paise` is the cheapest insurance there is
    against a bad CSV.
-4. **Retry once, wait fifteen minutes.** `retry_count: 1` with
-   `re_attempt_period_secs: 900` works for most Indian mobile lists. Retrying
-   five times in five minutes annoys people and does not connect.
+4. **Retry once or twice, two hours apart.** `retry_count: 1` or `2` with
+   `re_attempt_period_secs: 7200` works for most Indian mobile lists. A second
+   attempt one to three hours later connects more often than one within 15
+   minutes. Retrying five times in five minutes annoys people and does not
+   connect.
 5. **Start small.** Begin with ten contacts, one slot and `max_concurrent: 1`,
    and read the transcripts. Then upload the rest into the same campaign.
 6. **Watch `exhausted` and `suppressed` in the report.** They are the two
