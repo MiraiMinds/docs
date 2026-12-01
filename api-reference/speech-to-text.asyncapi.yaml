@@ -82,7 +82,7 @@ channels:
             denoise:
               type: boolean
               default: false
-              description: "`true` cleans background noise out of your audio before we listen: speech detection, transcripts and speaker labels all use the cleaned audio. Quiet speech is left as it is; other people's voices are not removed (use `diarize`). See [Background noise](/v2/speech-to-text#background-noise)."
+              description: "`true` turns down steady background noise in your audio before we listen: speech detection, transcripts and speaker labels all use the cleaned audio. Quiet speech is left as it is; other people's voices are not removed (use `diarize`). See [Background noise](/v2/speech-to-text#background-noise)."
             diarize:
               type: boolean
               default: false
