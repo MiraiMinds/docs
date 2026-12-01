@@ -201,7 +201,8 @@
               "GET /v2/calls/{call_id}/analysis",
               "POST /v2/calls/{call_id}/analysis/retry",
               "POST /v2/calls/{call_id}/analysis/delivery/retry",
-              "POST /v2/calls/{call_id}/post_call/rerun"
+              "POST /v2/calls/{call_id}/post_call/rerun",
+              "GET /v2/account/refusals"
             ]
           },
           {

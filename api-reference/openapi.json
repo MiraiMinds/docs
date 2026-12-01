@@ -3744,7 +3744,7 @@
                   },
                   "variables": {
                     "additionalProperties": {},
-                    "description": "The agent's inputs for this call, checked against its input_schema (without one, string values only). Each value, as text (an object or array as its JSON), is at most 512 characters, except an input the agent's input_schema declares as an object, an array or a string with maxLength above 512, which may be up to 49152 characters. At most 65536 bytes in all. An over-long value is 400 invalid_request naming the key and its limit.",
+                    "description": "The agent's inputs for this call, checked against its input_schema (without one, string values only). Each value, as text (an object or array as its JSON), is at most 4096 characters, except an input the agent's input_schema declares as an object, an array or a string with maxLength above 4096, which may be up to 49152 characters. At most 65536 bytes in all. An over-long value is 400 invalid_request naming the key and its limit.",
                     "maxProperties": 32,
                     "type": "object"
                   },
@@ -15085,7 +15085,7 @@
                         },
                         "variables": {
                           "additionalProperties": {},
-                          "description": "The agent's inputs for this contact, checked against its input_schema like a call's variables. Each value is a string, or an object, array, number or boolean that is kept as its JSON text; a declared non-string input reads it back. Each value at most 512 characters, or 49152 for an input the agent's input_schema declares as an object, an array or a string with maxLength above 512; at most 65536 bytes in all.",
+                          "description": "The agent's inputs for this contact, checked against its input_schema like a call's variables. Each value is a string, or an object, array, number or boolean that is kept as its JSON text; a declared non-string input reads it back. Each value at most 4096 characters, or 49152 for an input the agent's input_schema declares as an object, an array or a string with maxLength above 4096; at most 65536 bytes in all.",
                           "maxProperties": 32,
                           "type": "object"
                         }
@@ -15678,7 +15678,7 @@
                         },
                         "variables": {
                           "additionalProperties": {},
-                          "description": "The agent's inputs for this contact, checked against its input_schema like a call's variables. Each value is a string, or an object, array, number or boolean that is kept as its JSON text; a declared non-string input reads it back. Each value at most 512 characters, or 49152 for an input the agent's input_schema declares as an object, an array or a string with maxLength above 512; at most 65536 bytes in all.",
+                          "description": "The agent's inputs for this contact, checked against its input_schema like a call's variables. Each value is a string, or an object, array, number or boolean that is kept as its JSON text; a declared non-string input reads it back. Each value at most 4096 characters, or 49152 for an input the agent's input_schema declares as an object, an array or a string with maxLength above 4096; at most 65536 bytes in all.",
                           "maxProperties": 32,
                           "type": "object"
                         }
@@ -29125,6 +29125,31 @@
             "description": "API response; preserves the endpoint's HTTP status and error envelope. Response schemas beyond agents are not yet exhaustive."
           }
         }
+      }
+    },
+    "/v2/account/refusals": {
+      "get": {
+        "operationId": "list_refused_requests",
+        "summary": "List refused requests",
+        "description": "Read the requests the API refused for this workspace, so a refused call never goes unnoticed: a refused request never becomes a call, so it is not in list_calls and sends no webhook. Recorded: every 4xx answer to POST /v2/calls on any channel, except 409 duplicate_call (the same Idempotency-Key still in flight) and the replay of a stored answer; and every row in contacts_rejected from POST /v2/campaigns/{id}/contacts or POST /v2/campaigns (route POST /v2/campaigns/{id}/contacts, status 400, code contact_rejected, the row's reason as message). hours is how far back to look, 1-168 (default 24); the record is kept in whole hours, so a window starts at the top of its first hour, and for 30 days. Answers {window_hours, total, alert, groups}: total counts every refusal in the window; groups are the 20 largest kinds, largest count first, [] when nothing was refused: {route, status, code, message, hint, agent_id, count, first_at, last_at}. One kind is one route, status, code and message, where messages that differ only in their numbers or ids are one kind and message is the latest one. message is the answer as sent, with every run of six or more digits and every email address replaced by •••, at most 300 characters; no request body, variable or phone number is kept. hint is a plain-language fix for refusals we recognise, \"\" otherwise; agent_id is the agent the request named, \"\" when unknown. alert is true when one kind was refused 10 or more times within 60 minutes and again in the last 24 hours: the workspace's owners are then emailed (once a day per kind, at most 3 such emails a day). hours outside 1-168 is 400 invalid_request; 503 refusals_unavailable when the record cannot be read.",
+        "tags": [
+          "Calls"
+        ],
+        "responses": {
+          "default": {
+            "description": "API response; preserves the endpoint's HTTP status and error envelope. Response schemas beyond agents are not yet exhaustive."
+          }
+        },
+        "parameters": [
+          {
+            "in": "query",
+            "name": "hours",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
       }
     }
   },
