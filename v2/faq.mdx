@@ -73,6 +73,31 @@ Refused requests** in the console.
 Yes. First **buy a dedicated number through Mirai** or **connect your own
 supported telco number**. Then assign a published agent and activate incoming
 calls. You do not need your own Plivo account when buying through Mirai.
+
+**Can several agents use one phone number?**
+For outgoing calls, yes: any number of agents can call from the same number or
+pool. Pick it in each agent under **Agent Studio → Phone → Calls from this
+agent**, or with the agent's [`calls_from`](/v2/agents).
+
+For incoming calls, a number rings one agent. To give different callers a
+different assistant on one number, keep one agent on the number and change the
+assistant per caller with a [pre-call tool](/v2/tools#incoming-calls):
+
+1. Put one agent on the number: **Agent Studio → Phone → Calls to this agent**.
+2. Add a pre-call tool that calls your server with `{{ vars.caller_number }}`
+   before we answer.
+3. Your server returns that caller's assistant: its name for the prompt, and
+   its voice and language as [`call_settings`](/v2/tools#set-the-voice-and-language-for-the-call),
+   for example `{"name": "Mehul", "call_settings": {"voice_id": "sameer"}}`.
+4. Select the fields you need in the tool's response and use them in the
+   prompt and the first message, like `{{lookup.name}}` for a tool named
+   `lookup`.
+
+Keep the tool a normal (not background) tool: a background tool can't change
+the voice. Incoming calls wait about two seconds for pre-call tools; raise it
+with [`inbound_pre_call_timeout_ms`](/v2/tools#incoming-calls) if your lookup
+needs longer. A value we can't use is skipped, and the call goes on in the
+agent's own voice.
 BYO currently supports Plivo, and numbers are currently limited to India (+91). See the
 [inbound calling cookbook](/cookbooks/inbound-calling) for setup and testing.
 
