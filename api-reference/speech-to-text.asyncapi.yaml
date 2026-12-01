@@ -79,6 +79,10 @@ channels:
               type: boolean
               default: false
               description: "`true` adds `start_s` and `end_s` to each `transcript.final`."
+            denoise:
+              type: boolean
+              default: false
+              description: "`true` cleans background noise out of your audio before we listen: speech detection, transcripts and speaker labels all use the cleaned audio. Quiet speech is left as it is; other people's voices are not removed (use `diarize`). See [Background noise](/v2/speech-to-text#background-noise)."
             diarize:
               type: boolean
               default: false
@@ -237,6 +241,7 @@ components:
         sample_rate: { type: integer, examples: [8000] }
         return_timestamps: { type: boolean }
         diarize: { type: boolean }
+        denoise: { type: boolean }
         threshold: { type: number, examples: [0.3] }
         prefix_padding_ms: { type: integer, examples: [300] }
         silence_duration_ms: { type: integer, examples: [1000] }
@@ -360,6 +365,7 @@ components:
           capabilities:
             type: object
             properties:
+              denoise: { type: boolean, description: "Present only with `denoise=true`. `true`: your audio is being cleaned before we listen. `false`: not on this socket; transcription works either way." }
               diarization: { type: boolean, description: "Present only with `diarize=true`. `false`: no speaker labels on this socket. `true`: labels are coming, unless a `diarization.stopped` follows. Transcription works either way." }
           limits:
             type: object
