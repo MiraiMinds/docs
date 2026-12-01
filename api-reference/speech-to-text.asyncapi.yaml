@@ -79,6 +79,10 @@ channels:
               type: boolean
               default: false
               description: "`true` adds `start_s` and `end_s` to each `transcript.final`."
+            diarize:
+              type: boolean
+              default: false
+              description: "`true` labels who is speaking, live: `speaker` on each `transcript.final`, then `transcript.speaker` with the settled label, and `speaker.segment` for each stretch of one voice. Transcripts are never held back for the labels. See [Who is speaking](/v2/speech-to-text#who-is-speaking)."
             silence_duration_ms:
               type: integer
               default: 1000
@@ -131,6 +135,12 @@ channels:
         $ref: '#/components/messages/transcriptPartialMessage'
       transcriptFinalMessage:
         $ref: '#/components/messages/transcriptFinalMessage'
+      transcriptSpeakerMessage:
+        $ref: '#/components/messages/transcriptSpeakerMessage'
+      speakerSegmentMessage:
+        $ref: '#/components/messages/speakerSegmentMessage'
+      diarizationStoppedMessage:
+        $ref: '#/components/messages/diarizationStoppedMessage'
       configUpdatedMessage:
         $ref: '#/components/messages/configUpdatedMessage'
       pongMessage:
@@ -175,6 +185,16 @@ operations:
     messages:
       - $ref: '#/channels/speechToText/messages/transcriptPartialMessage'
       - $ref: '#/channels/speechToText/messages/transcriptFinalMessage'
+  receiveSpeakers:
+    action: send
+    title: Receive speaker labels
+    summary: With `diarize=true`, the settled speaker of every utterance after its final, each stretch of one voice, and a notice if labelling stops early.
+    channel:
+      $ref: '#/channels/speechToText'
+    messages:
+      - $ref: '#/channels/speechToText/messages/transcriptSpeakerMessage'
+      - $ref: '#/channels/speechToText/messages/speakerSegmentMessage'
+      - $ref: '#/channels/speechToText/messages/diarizationStoppedMessage'
   receiveSession:
     action: send
     title: Receive session events
@@ -216,6 +236,7 @@ components:
         encoding: { type: string, examples: [mulaw] }
         sample_rate: { type: integer, examples: [8000] }
         return_timestamps: { type: boolean }
+        diarize: { type: boolean }
         threshold: { type: number, examples: [0.3] }
         prefix_padding_ms: { type: integer, examples: [300] }
         silence_duration_ms: { type: integer, examples: [1000] }
@@ -336,7 +357,10 @@ components:
           request_id: { type: string }
           session_id: { type: string, description: "`sttws_…`. Quote it when you ask us about a session. The same id is on the upgrade's `X-Session-Id` header." }
           config: { $ref: '#/components/schemas/config' }
-          capabilities: { type: object }
+          capabilities:
+            type: object
+            properties:
+              diarization: { type: boolean, description: "Present only with `diarize=true`. `false`: no speaker labels on this socket. `true`: labels are coming, unless a `diarization.stopped` follows. Transcription works either way." }
           limits:
             type: object
             properties:
@@ -422,9 +446,64 @@ components:
           language_probability: { type: number, description: "0 to 1: how sure Mira STT is of `language`." }
           start_s: { type: number, description: "With `return_timestamps=true`: where the utterance starts in the audio you sent, in seconds." }
           end_s: { type: number, description: "With `return_timestamps=true`: where it ends." }
+          speaker: { type: string, description: "With `diarize=true`, when the labeller already has this utterance: `spk0`, `spk1`, … in the order voices are first heard." }
+          speaker_confidence: { type: number, description: "0 to 1: the share of the utterance's speech that came from `speaker`." }
+          speaker_provisional: { type: boolean, description: "`true` when the labeller had not heard the whole utterance yet. `transcript.speaker` settles it." }
       examples:
         - name: Hindi
           payload: { event: transcript.final, utterance_idx: 0, text: "नमस्ते मुझे कल शाम पाँच बजे का appointment book करना है" }
+        - name: diarize=true
+          payload: { event: transcript.final, utterance_idx: 2, text: "हाँ जी बोलिए", speaker: spk0, speaker_confidence: 0.97, speaker_provisional: true }
+
+    transcriptSpeakerMessage:
+      name: transcript.speaker
+      title: transcript.speaker
+      summary: With `diarize=true`, once per utterance, after its `transcript.final`, usually within about a second of the utterance's end. This label is the settled one.
+      payload:
+        type: object
+        properties:
+          event: { type: string, const: transcript.speaker }
+          utterance_idx: { type: integer }
+          speaker: { type: ["string", "null"], description: "`spk0`, `spk1`, …; `null` when no voice was heard in the utterance." }
+          speaker_confidence: { type: number, description: "0 to 1: the share of the utterance's speech from `speaker`." }
+          is_primary: { type: boolean, description: "`true` when `speaker` is the voice heard the most so far on this socket, usually the person talking to you." }
+          speakers:
+            type: array
+            description: Every voice heard in the utterance, most first.
+            items:
+              type: object
+              properties:
+                speaker: { type: string }
+                share: { type: number }
+      examples:
+        - payload: { event: transcript.speaker, utterance_idx: 2, speaker: spk0, speaker_confidence: 0.93, is_primary: true, speakers: [{ speaker: spk0, share: 0.93 }, { speaker: spk1, share: 0.07 }] }
+
+    speakerSegmentMessage:
+      name: speaker.segment
+      title: speaker.segment
+      summary: With `diarize=true`, each stretch of one voice once it ends, whether or not it became a transcript. Times are seconds into the audio you sent.
+      payload:
+        type: object
+        properties:
+          event: { type: string, const: speaker.segment }
+          speaker: { type: string }
+          start_s: { type: number }
+          end_s: { type: number }
+          is_primary: { type: boolean }
+      examples:
+        - payload: { event: speaker.segment, speaker: spk1, start_s: 12.48, end_s: 14.9, is_primary: false }
+
+    diarizationStoppedMessage:
+      name: diarization.stopped
+      title: diarization.stopped
+      summary: Speaker labels could not start (right after `session.begin`) or stopped part way on this socket. Transcripts carry on as normal, without speaker fields.
+      payload:
+        type: object
+        properties:
+          event: { type: string, const: diarization.stopped }
+          reason: { type: string, enum: [overloaded, unavailable, error] }
+      examples:
+        - payload: { event: diarization.stopped, reason: overloaded }
         - name: language_code=auto
           payload: { event: transcript.final, utterance_idx: 4, text: "நாளைக்கு காலை பத்து மணிக்கு வாங்க", language: ta-IN, language_probability: 0.9731 }
 
@@ -498,6 +577,15 @@ components:
           audio_seconds_billed: { type: integer }
           cost_paise: { type: integer }
           reason: { type: string }
+          speakers:
+            type: array
+            description: "With `diarize=true`: every voice heard and how long it talked."
+            items:
+              type: object
+              properties:
+                speaker: { type: string }
+                talk_s: { type: number }
+                is_primary: { type: boolean }
       examples:
         - payload:
             event: session.end
