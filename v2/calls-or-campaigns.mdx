@@ -42,8 +42,8 @@ direct call. If you aren't sure which to use, start with the campaign.
 | Results | `call.*` webhooks to the call's `webhook_url`, and `call.processed` with the transcript when you send `final_results: true`. | The same webhooks, carrying `campaign_id`, `contact_id` and your `metadata`. Each call ends with `call.processed`, transcript and results included, by default. |
 
 A refused direct call and a rejected campaign row both appear in
-[Refused requests](/v2/refusals), and your workspace's owners get an email when
-one keeps repeating.
+[Refused requests](/v2/refusals). Once your company is live, its owners also get
+an email when one keeps repeating.
 
 ## Space retries by hours
 

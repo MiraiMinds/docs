@@ -459,8 +459,8 @@ calling hours and retries. See [Direct calls or campaigns](/v2/calls-or-campaign
 A refused request never becomes a call, so it has no call id and sends no
 webhook. We record every one, apart from `409 duplicate_call`. Read them with
 [`GET /v2/account/refusals`](/v2/refusals) or in the console under
-**Developers → Refused requests**, and we email your workspace's owners when
-one kind of refusal repeats. Log and alert on `4xx` answers in your own code
+**Developers → Refused requests**. Once your company is live, we also email its
+owners when one kind of refusal repeats. Log and alert on `4xx` answers in your own code
 as well. See [Refused requests](/v2/refusals).
 
 ### Do-not-call is always on
@@ -541,8 +541,8 @@ declare it in the agent's `input_schema` as a long string:
 
 A value that grows over time, like a calendar, can pass every test and then
 start failing in production. Every call refused this way is listed in
-[Refused requests](/v2/refusals), and your workspace's owners get an email when
-it keeps happening.
+[Refused requests](/v2/refusals), and once your company is live, its owners get
+an email when it keeps happening.
 
 #### Time and weekday
 

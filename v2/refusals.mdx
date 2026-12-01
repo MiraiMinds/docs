@@ -6,8 +6,8 @@ description: "Every call request we refuse and every campaign contact we reject 
 
 A call request we refuse never becomes a call. It has no call id, sends no
 webhook and is not in your call list, so if your code doesn't check the answer,
-nobody finds out. We record every refusal, group the repeats, and tell your
-workspace's owners when one keeps happening.
+nobody finds out. We record every refusal, group the repeats, and email your
+company when one keeps happening.
 
 ## What is recorded
 
@@ -20,14 +20,26 @@ workspace's owners when one keeps happening.
   contacts you send with [`POST /v2/campaigns`](/v2/campaigns#create-a-campaign).
   Each is recorded with status `400`, code `contact_rejected`, the row's
   `reason` as its message, and the route `POST /v2/campaigns/{id}/contacts`.
+  Only rejected rows are recorded on these routes. A request we refuse as a
+  whole, such as one with more than 1000 rows, is answered with its error and
+  not recorded, so check those answers in your code.
 
-Refusals with the same route, status, code and message form one group. If 750
-calls are refused for the same reason, you see one group with `count: 750`.
+Calls the platform places for you are not recorded: a call-back the agent
+promised on a call, the console's test calls and calls on the shared test line.
+Each of those has its own record of what happened.
+
+Refusals of the same kind form one group: the same route, status and code, and
+the same message apart from its numbers and ids. A variable that was 4,105
+characters on one call and 4,230 on the next is one group, and the group shows
+the latest message. If 750 calls are refused for the same reason, you see one
+group with `count: 750`.
 
 We keep only what tells you what went wrong. Before a message is stored, every
-run of six or more digits, with or without a leading `+`, becomes `•••`, and the
-message is cut at 300 characters. We never store the request body, its
-variables or the phone number.
+phone number and email address in it becomes `•••`. That is any run of six or
+more digits, with or without a leading `+`, and also when spaces, hyphens or
+brackets split the digits. The message is then cut at 300 characters. We never
+store the request body, its variables or the phone number. The record is kept
+for 30 days.
 
 ## Read them with the API
 
@@ -37,7 +49,15 @@ GET /v2/account/refusals?hours=24
 
 | Query param | Description |
 | :--- | :--- |
-| `hours` | How far back to look, from 1 to 168 (seven days). Default `24`. |
+| `hours` | How far back to look, a whole number from 1 to 168 (seven days). Default `24`. Anything else is `400 invalid_request`. |
+
+Refusals are counted by the hour (UTC), so the window starts at the top of its
+first hour. At 10:20 UTC, `hours=1` covers everything since 09:00 UTC, a little
+more than the last 60 minutes.
+
+Send your secret key, as you do for `POST /v2/calls`. For a
+[sub-workspace](/v2/sub-workspaces), add its `Mirai-Workspace` header to read
+that brand's refusals.
 
 <Tabs>
   <Tab title="cURL">
@@ -101,7 +121,7 @@ GET /v2/account/refusals?hours=24
       "status": 400,
       "code": "contact_rejected",
       "message": "phone must be an E.164 number",
-      "hint": "",
+      "hint": "Send each phone as + then the country code and the number, with no spaces, like +91 and the 10-digit number.",
       "agent_id": "agt_01K7Q9F3K7M2N5P9R4T6V8W0XZ",
       "count": 14,
       "first_at": "2026-12-01T06:02:11Z",
@@ -114,17 +134,20 @@ GET /v2/account/refusals?hours=24
 | Field | Description |
 | :--- | :--- |
 | `window_hours` | The `hours` this answer covers. |
-| `total` | Every refusal in the window. |
-| `alert` | `true` when one group reached 10 refusals within 60 minutes and the latest of them was in the last 24 hours. The console shows its banner while this is `true`. |
+| `total` | Every refusal in the window, in all groups. |
+| `alert` | `true` when one kind was refused 10 or more times within 60 minutes and again in the last 24 hours. The console shows its banner while this is `true`. |
 | `groups` | Up to 20 groups, the largest `count` first. `[]` when nothing was refused. |
 | `groups[].route` | The request that was refused: `POST /v2/calls` or `POST /v2/campaigns/{id}/contacts`. |
 | `groups[].status` | The HTTP status we answered with. |
 | `groups[].code` | The `error.code` we answered with, or `contact_rejected` for a campaign row. |
-| `groups[].message` | The `error.message`, or the row's `reason`, with long runs of digits masked. |
+| `groups[].message` | The latest `error.message` of the group, or the row's `reason`, with phone numbers and email addresses masked. |
 | `groups[].hint` | How to fix it, in plain words, for the refusals we know. `""` when we have no hint. |
 | `groups[].agent_id` | The agent the request named. `""` when we couldn't tell. |
 | `groups[].count` | How many requests were refused this way in the window. |
-| `groups[].first_at`, `groups[].last_at` | When the first and the latest of them happened, in UTC. |
+| `groups[].first_at`, `groups[].last_at` | When the first and the latest of them in the window happened, in UTC. |
+
+`503 refusals_unavailable` means we couldn't read the record just then. Try
+again shortly.
 
 ## See them in the console
 
@@ -141,11 +164,13 @@ the day.
 
 ## Email when a refusal repeats
 
-When one kind of refusal (the same route, status, code and message) happens 10
-times within an hour, we email your workspace's owners. The email says what was
-refused and how many times, quotes the message with digits masked, says how to
-fix it, and links to **Refused requests** in the console and to this page.
+When one kind of refusal happens 10 times within an hour, we email your
+company's owners and billing contacts. The email says what was refused and how
+many times, quotes the message with numbers masked, says how to fix it, and
+links to **Refused requests** in the console and to this page.
 
+- Only companies that have [gone live](/v2/go-live) get these emails. A sandbox
+  sees the same record in the API and the console, but gets no email.
 - One email a day at most for each kind of refusal. The day runs on India time.
 - At most 3 refusal emails a day for one workspace.
 - Our support team gets an alert at the same time.

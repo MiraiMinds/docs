@@ -75,8 +75,9 @@ A refused call never becomes a call, so it has no call id, sends no webhook and
 is not in your call list. We record every `4xx` answer to `POST /v2/calls`
 (apart from `409 duplicate_call`) and every contact a campaign rejects. Read
 them with [`GET /v2/account/refusals`](/v2/refusals#read-them-with-the-api) or
-in the console under **Developers → Refused requests**. Your workspace's owners
-get an email when one kind of refusal happens 10 times within an hour. See
+in the console under **Developers → Refused requests**. Once your company is
+live, its owners get an email when one kind of refusal happens 10 times within
+an hour. See
 [Refused requests](/v2/refusals).
 
 ## Status codes
@@ -266,6 +267,7 @@ return, before it starts and while it runs.
 | `upstream_unavailable` | `503` | A service we depend on is briefly down. A flow generation whose model had answered is charged for what it did. | Honour `Retry-After` and retry. |
 | `upstream_error` | `502` | The model failed: [TTS](/v2/tts-quickstart#when-something-fails) or the [language model](/v2/llm#when-something-fails). Nothing was charged. | Retry. Quote `X-Request-Id` or `correlation_id` to us. |
 | `upstream_timeout` | `504` | [Speech to text](/v2/stt-quickstart#when-something-fails) over HTTP did not finish in time. Nothing was charged. | Retry. Send long clips to [offline transcription](/v2/transcriptions). |
+| `refusals_unavailable` | `503` | [`GET /v2/account/refusals`](/v2/refusals#read-them-with-the-api) could not read the record for a moment. | Retry after a short wait. |
 | `status_unavailable` | `503` | The [status API](/v2/status#read-incidents-with-the-api) could not read incident records for a moment. | Retry after a short wait. [status.miraiminds.co](https://status.miraiminds.co) still works. |
 | `internal` | `500` | Our bug. It has already alerted us. | Retry with backoff. If it persists, [send us the `call_id`](mailto:help@miraiminds.co?subject=Error%20500). |
 
@@ -416,7 +418,8 @@ To handle every error, branch on the status first and then on the code.
   provisioned.
 - **Alert on `4xx`.** Log `code` and `message`, and alert when they repeat:
   the same request keeps failing until someone changes it. We also
-  [record them for you](/v2/refusals) and email your owners when one repeats,
+  [record them for you](/v2/refusals) and, once you are live, email your owners
+  when one repeats,
   but your own code sees each one as it happens.
 - **`402` is retryable only after you add credit**, not on a timer. See
   [Out of credit](#out-of-credit).
