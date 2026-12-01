@@ -84,6 +84,56 @@ short.
 For your agents and campaigns, see [Words to catch](/v2/keyterms): there we
 add the script spellings for you.
 
+## Who is speaking
+
+Add `diarize=true` to the URL and every transcript tells you which voice said
+it. Use it when more than one person can reach the mic: a family member
+answering in the background, a colleague leaning in, a TV in the room. You
+can then act only on the person who is talking to you.
+
+- Voices are named `spk0`, `spk1` and so on, in the order they are first
+  heard on the socket.
+- `is_primary` marks the voice heard the most so far. On a call that is
+  almost always the person you are talking to.
+- Transcripts arrive exactly as fast as without `diarize`. Labels never hold
+  a transcript back.
+- It works in every language on this page, and in calls that switch
+  languages.
+
+Each `transcript.final` carries `speaker` when we already have it, with
+`speaker_provisional: true` if the utterance had not been fully heard yet. A
+`transcript.speaker` follows every final, usually within a second, with the
+settled label and every voice heard in that utterance:
+
+```json title="transcript.final, diarize=true"
+{ "event": "transcript.final", "utterance_idx": 2, "text": "हाँ जी बोलिए", "speaker": "spk0", "speaker_confidence": 0.97, "speaker_provisional": true }
+```
+
+```json title="transcript.speaker"
+{ "event": "transcript.speaker", "utterance_idx": 2, "speaker": "spk0", "speaker_confidence": 0.93, "is_primary": true,
+  "speakers": [{ "speaker": "spk0", "share": 0.93 }, { "speaker": "spk1", "share": 0.07 }] }
+```
+
+`speaker.segment` reports each stretch of one voice once it ends, even
+when it was too short or too quiet to become a transcript. That lets you see
+someone talking in the background before anything is transcribed:
+
+```json title="speaker.segment"
+{ "event": "speaker.segment", "speaker": "spk1", "start_s": 12.48, "end_s": 14.9, "is_primary": false }
+```
+
+`session.begin` says whether labels will come, in
+`capabilities.diarization`. If labelling has to stop part way, you get
+`diarization.stopped` and transcripts carry on without speaker fields.
+`session.end` lists every voice and how long it talked. `diarize` costs
+nothing extra.
+
+<Tip>
+To ignore people near the mic, act on a `transcript.final` only when its
+speaker is your primary voice. If you need certainty before acting, wait for
+that utterance's `transcript.speaker`.
+</Tip>
+
 ## Connect
 
 ```text
@@ -124,6 +174,7 @@ Everything about the session is set on the URL, checked before the upgrade:
 | `endpointing` | `manual` or `vad`. See [Manual or VAD endpointing](#manual-or-vad-endpointing). | `vad` |
 | `keyterms` | Up to 200 names to listen for, comma-separated (`Zylora,Koramangala`). See [Keyterms](#keyterms). Send long or non-Latin lists in a `config.update` instead. | None |
 | `return_timestamps` | `true` or `false`. `true` adds `start_s` and `end_s` to each `transcript.final`: where the utterance sits in the audio you have sent, in seconds, padding included. | `false` |
+| `diarize` | `true` or `false`. `true` labels who is speaking, live. See [Who is speaking](#who-is-speaking). | `false` |
 | `silence_duration_ms` | `vad` only. How long a pause ends an utterance, 0 to 10,000. | `1000` |
 | `threshold` | `vad` only. Speech probability that counts as speech, 0 to 1. | `0.3` |
 | `prefix_padding_ms` | `vad` only. Audio kept from before speech starts, 0 to 2,000. | `300` |
@@ -306,11 +357,14 @@ open a new one to change them.
 | `vad.speech_start` | `utterance_idx`, `confidence` | `vad` only. Speech began. |
 | `vad.speech_end` | `utterance_idx`, `confidence` | `vad` only. The silence after speech reached `silence_duration_ms`. |
 | `transcript.partial` | `utterance_idx`, `text`; `language` in an `auto` or secondary-language session | While an utterance is open. `text` is the whole utterance so far. |
-| `transcript.final` | `utterance_idx`, `text`; `language` and `language_probability` in an `auto` or secondary-language session | Once per utterance, after it ends. |
+| `transcript.final` | `utterance_idx`, `text`; `language` and `language_probability` in an `auto` or secondary-language session; `speaker`, `speaker_confidence`, `speaker_provisional` with `diarize=true` | Once per utterance, after it ends. |
+| `transcript.speaker` | `utterance_idx`, `speaker`, `speaker_confidence`, `is_primary`, `speakers` | `diarize=true` only. Once per utterance, after its final. See [Who is speaking](#who-is-speaking). |
+| `speaker.segment` | `speaker`, `start_s`, `end_s`, `is_primary` | `diarize=true` only. A stretch of one voice ended. |
+| `diarization.stopped` | `reason` | `diarize=true` only. Labels stopped early; transcripts carry on. |
 | `config.updated` | `applied`, `config` | After a valid `config.update`. |
 | `pong` | none | After your `ping`. |
 | `session.draining` | `reason`; from the recogniser also `audio_samples_received`, `sample_rate` | We are ending the session: a restart, the 1-hour limit or an empty wallet. See [Closing](#closing). |
-| `session.end` | `request_id`, `total_duration_s`, `total_utterances`, `audio_duration_s`, `audio_seconds_billed`, `cost_paise`, optional `reason` | The session is over. The socket closes after it. |
+| `session.end` | `request_id`, `total_duration_s`, `total_utterances`, `audio_duration_s`, `audio_seconds_billed`, `cost_paise`, optional `reason`; `speakers` with `diarize=true` | The session is over. The socket closes after it. |
 | `error` | `code`, `message`, `is_fatal` | A message was refused or the session failed. See [Errors](#errors-on-an-open-socket). |
 
 ```json title="session.begin"
@@ -455,6 +509,8 @@ These hold on every socket:
 - Every utterance gets its final, or a fatal `error`, within 5 seconds of its
   end. We never make up a transcript after an engine failure.
 - No partial for an utterance arrives after its final.
+- With `diarize=true`, an utterance's `transcript.speaker` always comes after
+  its `transcript.final`.
 
 ## Errors on an open socket
 
