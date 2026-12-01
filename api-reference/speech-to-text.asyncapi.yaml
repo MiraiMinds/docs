@@ -360,7 +360,7 @@ components:
           capabilities:
             type: object
             properties:
-              diarization: { type: boolean, description: "With `diarize=true`: `true` when speaker labels will come on this socket, `false` when they can't right now. Transcription works either way." }
+              diarization: { type: boolean, description: "Present only with `diarize=true`. `false`: no speaker labels on this socket. `true`: labels are coming, unless a `diarization.stopped` follows. Transcription works either way." }
           limits:
             type: object
             properties:
@@ -496,7 +496,7 @@ components:
     diarizationStoppedMessage:
       name: diarization.stopped
       title: diarization.stopped
-      summary: Speaker labels stopped early on this socket. Transcripts carry on as normal, without speaker fields.
+      summary: Speaker labels could not start (right after `session.begin`) or stopped part way on this socket. Transcripts carry on as normal, without speaker fields.
       payload:
         type: object
         properties:

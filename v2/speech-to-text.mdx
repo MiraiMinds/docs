@@ -122,9 +122,11 @@ someone talking in the background before anything is transcribed:
 { "event": "speaker.segment", "speaker": "spk1", "start_s": 12.48, "end_s": 14.9, "is_primary": false }
 ```
 
-`session.begin` says whether labels will come, in
-`capabilities.diarization`. If labelling has to stop part way, you get
-`diarization.stopped` and transcripts carry on without speaker fields.
+With `diarize=true`, `session.begin` carries `capabilities.diarization`.
+`false` means no labels will come on this socket. If labels can't start, or
+have to stop part way, you get `diarization.stopped` (right after
+`session.begin` when they can't start), and transcripts carry on without
+speaker fields.
 `session.end` lists every voice and how long it talked. `diarize` costs
 nothing extra.
 
