@@ -144,7 +144,7 @@ and a number or pool that cannot call sets `calls_from_unavailable`.
 | :--- | :--- | :--- |
 | `null` | You called [`POST /pause`](#pause-a-campaign) with no body. | Resume when you are ready. |
 | `<by>: <reason>` | You called `POST /pause` with a [`reason` or `by`](#pause-a-campaign). | Resume when you are ready. |
-| `insufficient_balance` | The wallet cannot cover another minute at this campaign's tier. | [Add credit](/v2/wallet#top-up), then `POST /start` or `/resume`. |
+| `insufficient_balance` | The wallet can't hold one call: each call holds its `max_duration_secs` at this campaign's per-minute rate before it dials. The campaign pauses once its calls in progress end. | [Add credit](/v2/wallet#top-up) (`wallet.top_up_one_inr` on [the campaign](#the-wallet-limits-calls-at-once) says how much), or lower `max_duration_secs`, then `POST /start` or `/resume`. |
 | `budget_exhausted` | `spent_paise` has reached `budget_paise`. | Raise `budget_paise` with `PATCH`, then resume. |
 | `spend_limit_reached` | The campaign's [sub-workspace](/v2/sub-workspaces) is at the [spending limit](/v2/sub-workspaces#spending-limits) its account set. `budget_paise` still applies too: whichever is hit first pauses the campaign. | Raise or remove the limit from your account, or wait for the next month on a monthly limit, then `POST /start` or `/resume`. |
 | `connected_limit_reached` | `pause_after_connected` calls have connected since the count began. | Resume when you want the next batch; the count starts again from zero. See [pause after connected calls](#pause-after-connected-calls). |
@@ -289,10 +289,49 @@ reaches it, the campaign pauses with `budget_exhausted`. Contacts keep their
 place, so if you raise the budget and resume, the campaign continues where it
 stopped.
 
-**The wallet** is checked before every dialling tick. If it cannot cover another
-minute at the campaign's tier, the campaign pauses with `insufficient_balance`.
+**The wallet** is checked before every dialling tick. Each call holds its
+`max_duration_secs` at the campaign's per-minute rate before it dials, and
+gives back what it didn't use when it ends. A 10-minute call at ₹5/min holds
+₹50. The campaign never has more calls in flight than the wallet can hold, and
+when the wallet can't hold one call, it pauses with `insufficient_balance`.
 [`POST /start`](#start-a-campaign) also does a wallet estimate up front and
 tells you how far your balance goes, in `funded_calls`.
+
+#### The wallet limits calls at once
+
+When the wallet holds fewer calls at once than `max_concurrent`, the campaign
+runs fewer at a time, and [`GET /v2/campaigns/{id}`](#get-a-campaign) carries
+`wallet`:
+
+```json title="₹85.82 in the wallet, ₹50 a call, 5 at a time set"
+"wallet": {
+  "balance_inr": 85.82,
+  "held_inr": 50,
+  "held_elsewhere_inr": 0,
+  "hold_inr": 50,
+  "rate_inr": 5,
+  "max_duration_secs": 600,
+  "calls_at_once": 1,
+  "max_concurrent": 5,
+  "top_up_inr": 165,
+  "top_up_one_inr": 0
+}
+```
+
+| Field | Meaning |
+| :--- | :--- |
+| `balance_inr` | The wallet's whole balance, holds included. `available_inr` is what's left after them: the `balance_inr` that [`GET /v2/wallet`](/v2/wallet#get-balance) returns. |
+| `held_inr` | Held by calls in progress. `held_elsewhere_inr` is the part held by calls that aren't this campaign's. |
+| `hold_inr` | What each of this campaign's calls holds: `max_duration_secs` at `rate_inr` per minute. |
+| `calls_at_once` | How many calls the campaign is running at once now. `0` while it waits for calls elsewhere to end, or once it pauses. |
+| `top_up_inr` | What to add to run `max_concurrent` at once. `top_up_one_inr` is what to add for one at a time. Both round up to the rupee. |
+
+Each amount also has a `_paise` twin. `wallet` is absent when the wallet covers
+every slot. To fix it, lower `max_concurrent` to `calls_at_once`, add
+`top_up_inr`, or lower `max_duration_secs` so each call holds less.
+
+A call the wallet refused doesn't use the contact's attempt. The contact goes
+back in line and is called once the wallet covers it.
 
 <Tip>
 Set `budget_paise` on every campaign, even when you trust the list. It is the
@@ -437,7 +476,7 @@ the whole list at once (the first address in To, the rest in Cc):
 | Moment | What the email says |
 | --- | --- |
 | Started | How many contacts are in line, the budget if one is set, when it started. |
-| Paused | Why it paused (paused by your team, wallet empty, budget used, pause rule reached, spending limit, a number that can't call, your own carrier's balance) and what brings it back. |
+| Paused | Why it paused (paused by your team, the wallet can't cover a call, budget used, pause rule reached, spending limit, a number that can't call, your own carrier's balance) and what brings it back. A wallet pause gives your balance, what each call holds, and how much to add to run 1 or all of your calls at a time. |
 | Finished or stopped | Contacts, called, connected, spent and the cost per connected call, with a link to the results. |
 
 In the console it is **Email updates**, just below the webhook URL, under
@@ -1470,7 +1509,8 @@ and the response carries a warning:
 The campaign starts, dials what the balance covers, and then pauses itself with
 `pause_reason: "insufficient_balance"`. Top up and start it again to continue.
 `funded_calls` is a one-minute-per-call estimate at this campaign's tier. Treat
-it as a floor on how far you get, though not a guaranteed one.
+it as a floor on how far you get, though not a guaranteed one. How many calls run
+at once is a separate limit: see [the wallet limits calls at once](#the-wallet-limits-calls-at-once).
 
 ### Errors
 
