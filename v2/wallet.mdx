@@ -494,6 +494,51 @@ call's tier. If it cannot:
   worst-case charge is held (`held_for_calls_*`), so a call that started runs to
   its natural end and is then charged for the time it ran.
 
+When calls in progress hold part of the wallet, the `402` says so, with
+`held_inr` and `held_paise`. `balance_inr` is still what a new call can spend:
+
+```json title="402 Payment Required — credit held by calls in progress"
+{
+  "error": {
+    "code": "insufficient_balance",
+    "message": "wallet balance 85.82 INR has 85.00 INR held by 2 calls in progress; the 0.82 INR left is below the minimum for one minute at t5 (5.00 INR)",
+    "balance_inr": 0.82,
+    "needed_inr": 5,
+    "held_inr": 85
+  }
+}
+```
+
+Wait for a call to end, or add credit.
+
+### A call the wallet can't hold
+
+The one-minute check above runs when you place the call. Just before it dials,
+the call holds its whole `max_duration_secs` at its per-minute rate. A
+10-minute call at ₹5/min holds ₹50. If the wallet can't hold that, the call
+ends `failed` with `ended_reason: "insufficient_balance"`. Nothing rings and
+nothing is charged. The call carries `wallet_hold` with the numbers:
+
+```json title="GET /v2/calls/{id}"
+"wallet_hold": {
+  "balance_inr": 85.82,
+  "held_inr": 50,
+  "calls_in_progress": 1,
+  "available_inr": 35.82,
+  "hold_inr": 50,
+  "rate_inr": 5,
+  "max_duration_secs": 600,
+  "calls_at_once": 1
+}
+```
+
+`hold_inr` is this call's hold, `held_inr` is what calls in progress held, and
+`calls_at_once` is how many calls that balance covers at once. Each amount
+also has a `_paise` twin. Add credit, or lower the agent's `max_duration_secs`
+so each call holds less. A [campaign](/v2/campaigns#the-wallet-limits-calls-at-once)
+runs only as many calls at once as the wallet can hold, so its calls aren't
+refused this way.
+
 ## `402` spend limit reached
 
 A call placed with a [sub-workspace](/v2/sub-workspaces)'s header can also be

@@ -44,7 +44,10 @@ as it comes in. The example on this page is a round of
 - **Have your list ready** as a CSV file with a header row. An export from your
   CRM or a spreadsheet is fine.
 - **Check your wallet.** You pay only for calls that are answered, by a person
-  or a voicemail. If the wallet runs out, the campaign pauses until you top up.
+  or a voicemail. Each call holds its **Max call length** at your per-minute
+  rate before it dials, and gives back what it didn't use: a 10-minute call at
+  ₹5/min holds ₹50. The campaign runs only as many calls at once as your wallet
+  can hold, and pauses when it can't hold one, until you top up.
 
 ## 1. Open Campaigns
 
@@ -254,10 +257,15 @@ called yet off the list.
 
 - **Pause** lets calls in progress finish and starts no new ones. Press
   **Resume** to carry on.
+- When your wallet covers fewer calls at once than **Calls at once**, the
+  campaign runs fewer, and the page says so with your balance, what each call
+  holds, and how many calls that covers at a time. Press **Run 1 at a time**
+  (or however many it covers), or top up the amount shown to run them all.
 - The campaign also pauses itself when the wallet can't cover the next call,
   when it reaches its budget, or when it reaches its **Pause after** number of
-  connected calls. The page says which. Top up, or raise the budget under
-  **Settings**, then press **Resume**. After a **Pause after** pause, **Resume**
+  connected calls. The page says which, and a wallet pause says how much to
+  add. Top up, lower **Max call length** so each call holds less, or raise the
+  budget under **Settings**, then press **Resume**. After a **Pause after** pause, **Resume**
   calls the next batch of that size, counting from zero again.
 - **Stop** ends the campaign for good. Calls in progress finish, nobody else is
   called, and a stopped campaign can't be resumed.
@@ -295,8 +303,8 @@ campaign is:
 Under the settings, **History** lists what happened to the campaign, newest
 first: when it was started, paused, resumed, stopped or completed, and when its
 **Pause after** number was set, changed or removed. Each line says when and who
-did it. A pause the campaign made on its own says why: the wallet ran out, the
-budget was reached, or it reached its **Pause after** number, with the count. If
+did it. A pause the campaign made on its own says why: the wallet couldn't cover a
+call, the budget was reached, or it reached its **Pause after** number, with the count. If
 someone on your team asks why a campaign stopped calling, the answer is here.
 
 History starts from the day this list was added, so older campaigns show only

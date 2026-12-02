@@ -21,8 +21,12 @@ These six stop calls for a reason only you can fix. Each has one fix.
 
 - **`insufficient_balance`**: the wallet can't cover one minute of the call,
   or it is empty when you generate a flow, transcribe or call the language
-  model. Nothing was dialled, run or charged. Inside a running
-  [campaign](/v2/campaigns) this is not an error: the campaign pauses with
+  model. Nothing was dialled, run or charged. When calls in progress hold part
+  of the wallet, `held_inr` says how much. A call that was accepted but that
+  the wallet can't hold for its whole `max_duration_secs` ends with
+  `ended_reason: "insufficient_balance"` and [`wallet_hold`](/v2/wallet#a-call-the-wallet-cant-hold).
+  Inside a running [campaign](/v2/campaigns) this is not an error: the
+  campaign runs fewer calls at once, or pauses with
   `pause_reason: "insufficient_balance"`.
 - **`spend_limit_reached`**: a [sub-workspace](/v2/sub-workspaces)'s calls
   have reached the [spending limit](/v2/sub-workspaces#spending-limits) you set
