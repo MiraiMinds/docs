@@ -240,6 +240,7 @@ for control flow; use `ended_reason` for analytics and support.
 | `user-silence-close` | `completed` | The [timing policy](/v2/web-calls#timing-policy) closed the call after the user stayed silent for `user_silence_close_secs`. Billable. |
 | `assistant-error` | `failed` | A failure on our side, while setting the call up or during it. Not billed. |
 | `transferred` | `completed` | The call ended while a person from your team was on it after a [human takeover](/v2/handoff): the person or the caller hung up, or you ended it with `end`. Billable. |
+| `released` | `completed` | You [released](#release-a-call) a live call on your own Plivo account, or your own Plivo stopped Mirai's audio stream. The agent left the call and the line stayed up, for example for your own Plivo transfer. Billed up to the release. |
 | `balance-exhausted` | `completed` | Reserved for a call ended when the wallet emptied mid-call. **Not wired, so no call emits this yet.** |
 
 <Note>
@@ -979,6 +980,53 @@ call. An abort while the call is still queued or ringing costs nothing.
 | :--- | :--- | :--- |
 | `404` | `not_found` | Unknown call ID, or a call in another workspace |
 | `409` | `conflict` | The call has already ended (its status is terminal), so there is nothing to abort |
+
+## Release a call
+
+```http
+POST /v2/calls/{id}/release
+```
+
+Takes the agent off a live call **on your own Plivo account** without hanging
+up. The agent stops speaking and listening, recording and transcription stop,
+and billing ends at that moment. The caller stays on the line, and Plivo runs
+whatever comes next on the call, such as a transfer you started. Use it to hand
+callers to your team with Plivo yourself. The
+[transfer cookbook](/cookbooks/transfer-on-your-own-plivo) walks through it.
+
+```bash
+curl -X POST https://sandbox.voice.miraiminds.co/v2/calls/call_01JZQ9B4M8N3P6R2S5T7V9W1YA/release \
+  -H "Authorization: Bearer sk_live_YOUR_API_KEY"
+```
+
+```json title="202 Accepted"
+{ "id": "call_01JZQ9B4M8N3P6R2S5T7V9W1YA", "status": "completed", "ended_reason": "released" }
+```
+
+The call ends `completed` with `ended_reason: "released"`. Its
+[`call.completed`](/v2/webhooks) webhook and post-call analysis arrive as for
+any completed call. `duration_secs` and the charge run up to the release.
+
+- **Start your Plivo transfer first**, then release. Plivo holds a transfer
+  while Mirai's stream is on the call and runs it as soon as Mirai leaves.
+  Released with nothing waiting, the call waits 15 seconds for a transfer, then
+  hangs up.
+- **Stopping Mirai's stream yourself** with Plivo
+  (`DELETE /Call/{call_uuid}/Stream/`) also releases the call, the same way.
+- **Your own Plivo account only.** On a number rented through Mirai, a SIP
+  trunk or a browser call, release isn't available. Use [abort](#abort-a-call)
+  or a [live human takeover](/v2/handoff) there.
+
+Asked again for a call that is already released, release answers the same
+`202`.
+
+| Status | `error.code` | Cause |
+| :--- | :--- | :--- |
+| `400` | `release_unsupported` | The call isn't on your own Plivo account |
+| `404` | `not_found` | Unknown call ID, or a call in another workspace |
+| `409` | `call_not_active` | Not answered yet, already ended, or no longer live on your Plivo account |
+| `409` | `handoff_in_progress` | A live human takeover is under way on this call |
+| `503` | `release_unavailable` | Plivo didn't confirm that Mirai's stream stopped. The agent stays on the call; retry |
 
 ---
 
