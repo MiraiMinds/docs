@@ -83,7 +83,7 @@
     },
     {
       "name": "Human takeover",
-      "description": "A person from your team takes over a live call. The agent stops speaking, the person talks to the caller, and when the person hangs up the call ends (`ended_reason: transferred`). If nobody joins, the caller carries on with the agent.\n\nTwo ways to bring the person in, picked with `connect.type`:\n\n* `dial_in` (the default): the person dials the call's own number (`connect.dial`) from the handoff number before `expires_at`. Made for an owner who taps *take over* in your app and calls in.\n* `dial_out`: Mirai rings the number in `connect.to` from the call's own number (`connect.from`, the caller ID they see) and joins them when they pick up. Made for bringing a colleague in. Only when you send it.\n\nWorks on phone calls on your own numbers (rented from Mirai, from your own telco account, a SIP trunk or a managed carrier) and on web calls (browser, test links). A web call has no number to dial in to, so the person is always rung (`dial_out`, the default there; `dial_in` is `400 unsupported_connect`), from the agent's `calls_from` number, else a Mirai number. Not on the Mirai shared line, WhatsApp or realtime sessions (`400 unsupported_channel`). On a sub-workspace's call, only the parent's key with the `Mirai-Workspace` header may use these routes (`403 parent_account_required`).\n\nThe agent can start the same `dial_out` takeover itself with the `transfer_call` tool (see Tools): the handoff then has `initiator: agent`."
+      "description": "A person from your team takes over a live call. When they join, the agent introduces them to the caller in one short line (or the caller hears your `announce` line, if you send one) and stops speaking; the person talks to the caller, and when the person hangs up the call ends (`ended_reason: transferred`). If nobody joins, the caller carries on with the agent.\n\nTwo ways to bring the person in, picked with `connect.type`:\n\n* `dial_in` (the default): the person dials the call's own number (`connect.dial`) from the handoff number before `expires_at`. Made for an owner who taps *take over* in your app and calls in.\n* `dial_out`: Mirai rings the number in `connect.to` from the call's own number (`connect.from`, the caller ID they see) and joins them when they pick up. Made for bringing a colleague in. Only when you send it.\n\nWorks on phone calls on your own numbers (rented from Mirai, from your own telco account, a SIP trunk or a managed carrier) and on web calls (browser, test links). A web call has no number to dial in to, so the person is always rung (`dial_out`, the default there; `dial_in` is `400 unsupported_connect`), from the agent's `calls_from` number, else a Mirai number. Not on the Mirai shared line, WhatsApp or realtime sessions (`400 unsupported_channel`). On a sub-workspace's call, only the parent's key with the `Mirai-Workspace` header may use these routes (`403 parent_account_required`).\n\nThe agent can start the same `dial_out` takeover itself with the `transfer_call` tool (see Tools): the handoff then has `initiator: agent`."
     },
     {
       "name": "WhatsApp numbers",
@@ -3897,6 +3897,26 @@
                       }
                     }
                   },
+                  "The wallet's credit is held by calls in progress": {
+                    "summary": "402 — the wallet's credit is held by calls in progress",
+                    "value": {
+                      "error": {
+                        "code": "insufficient_balance",
+                        "message": "wallet balance 85.82 INR has 85.00 INR held by 2 calls in progress; the 0.82 INR left is below the minimum for one minute at t5 (5.00 INR)",
+                        "fix": {
+                          "label": "Add credit",
+                          "url": "https://voice.miraiminds.co/#/billing"
+                        },
+                        "balance_inr": 0.82,
+                        "balance_paise": 82,
+                        "needed_inr": 5,
+                        "needed_paise": 500,
+                        "held_inr": 85,
+                        "held_paise": 8500,
+                        "doc_url": "https://docs.miraiminds.co/v2/wallet/#402-insufficient-balance"
+                      }
+                    }
+                  },
                   "The brand is at its spending limit": {
                     "summary": "402 — the brand is at its spending limit",
                     "value": {
@@ -4293,7 +4313,7 @@
       "get": {
         "operationId": "get_call",
         "summary": "Get call",
-        "description": "The call record. `status` moves `queued → dialing → in_progress`, then lands on one final value: `completed`, `voicemail`, `no_answer`, `busy`, `failed`, `timeout` or `aborted`. A final status never changes. `ended_reason` says why it ended; `spend_limit_reached` means the brand's spending limit couldn't hold the call, so nothing rang and nothing was charged.\n\n`cost` is settled when the call ends. Only calls that connected are billed. `analysis` appears once the post-call analysis has settled (see [Get call analysis](/api-reference/calls/get-call-analysis)), and a call run by a node-based agent also carries `flow`.\n\nEvery call has `direction` (`inbound` or `outbound`; web, text and realtime sessions are outbound) and `updated_at`: when anything here last changed (RFC 3339, milliseconds). A campaign's call has `campaign_id` and `contact_id`.\n\nWebhooks are the better way to follow a call. If you poll, poll every 5 seconds at most, or sync with [List calls](/api-reference/calls/list-calls) and `updated_from`. A call id from another workspace is a 404, the same as one that never existed.",
+        "description": "The call record. `status` moves `queued → dialing → in_progress`, then lands on one final value: `completed`, `voicemail`, `no_answer`, `busy`, `failed`, `timeout` or `aborted`. A final status never changes. `ended_reason` says why it ended; `spend_limit_reached` means the brand's spending limit couldn't hold the call, so nothing rang and nothing was charged. When the phone network fails a call before anyone answers, `ended_reason` says how: `invalid-number` (the number doesn't exist), `carrier-rejected` (the network refused the call), `carrier-error` (the network had an error) or `carrier-unreachable` (the network didn't respond). These calls used to end `no-media`, and none of them is charged.\n\nBefore a voice call dials, the wallet holds its whole `max_duration_secs` at its per-minute rate, and gives back what the call didn't use when it ends. A call the wallet couldn't hold ends `failed` with `ended_reason: insufficient_balance` and `wallet_hold`: the wallet's balance, what calls in progress held, this call's hold, the rate and maximum it was worked out from, and `calls_at_once` (how many calls that balance covers at once). Nothing rang and nothing was charged. Add credit, or lower the agent's `max_duration_secs` so each call holds less.\n\n`cost` is settled when the call ends. Only calls that connected are billed. `analysis` appears once the post-call analysis has settled (see [Get call analysis](/api-reference/calls/get-call-analysis)), and a call run by a node-based agent also carries `flow`.\n\nEvery call has `direction` (`inbound` or `outbound`; web, text and realtime sessions are outbound) and `updated_at`: when anything here last changed (RFC 3339, milliseconds). A campaign's call has `campaign_id` and `contact_id`.\n\nWebhooks are the better way to follow a call. If you poll, poll every 5 seconds at most, or sync with [List calls](/api-reference/calls/list-calls) and `updated_from`. A call id from another workspace is a 404, the same as one that never existed.",
         "tags": [
           "Calls"
         ],
@@ -4413,6 +4433,63 @@
                       "transcript_status": "pending",
                       "updated_at": "2026-10-09T09:15:12.430Z",
                       "analysis": null
+                    }
+                  },
+                  "Refused: the wallet couldn't hold it": {
+                    "summary": "200 — refused: the wallet couldn't hold it",
+                    "value": {
+                      "id": "call_01K2M4RB8CDEFGHJKMNPQRST",
+                      "object": "call",
+                      "agent_id": "agt_01K2M4P7QRSTVWXYZ0A1B2C3",
+                      "agent_revision": 4,
+                      "to": "+919876543210",
+                      "route": "trunk",
+                      "direction": "outbound",
+                      "channel": "phone",
+                      "tier": "t5",
+                      "status": "failed",
+                      "ended_reason": "insufficient_balance",
+                      "created_at": "2026-10-09T09:15:12.408913574Z",
+                      "started_at": null,
+                      "ended_at": "2026-10-09T09:15:13Z",
+                      "duration_secs": 0,
+                      "cost": {
+                        "amount_inr": 0,
+                        "per_min_inr": 5,
+                        "billing_block_secs": 10,
+                        "voice_per_min_inr": 5
+                      },
+                      "cost_inr": 0,
+                      "variables": {
+                        "name": "राहुल",
+                        "vehicle": "स्विफ्ट",
+                        "due_date": "18 अक्टूबर",
+                        "customer_id": "cus_42"
+                      },
+                      "max_duration_secs": 600,
+                      "metadata": {
+                        "reminder_id": "rem_8842"
+                      },
+                      "recording_available": false,
+                      "transcript_available": false,
+                      "transcript_status": "empty",
+                      "updated_at": "2026-10-09T09:15:13.120Z",
+                      "analysis": null,
+                      "wallet_hold": {
+                        "balance_inr": 85.82,
+                        "balance_paise": 8582,
+                        "held_inr": 50,
+                        "held_paise": 5000,
+                        "calls_in_progress": 1,
+                        "available_inr": 35.82,
+                        "available_paise": 3582,
+                        "hold_inr": 50,
+                        "hold_paise": 5000,
+                        "rate_inr": 5,
+                        "rate_paise": 500,
+                        "max_duration_secs": 600,
+                        "calls_at_once": 1
+                      }
                     }
                   }
                 }
@@ -5429,6 +5506,101 @@
         }
       }
     },
+    "/v2/calls/{call_id}/release": {
+      "post": {
+        "operationId": "release_call",
+        "summary": "Release call",
+        "description": "On your own Plivo account only: the agent leaves a live call and the phone line stays up, so you can hand the caller to a person with Plivo. The agent stops speaking and listening, recording and transcription stop, and billing ends at that moment. The call ends `completed` with `ended_reason: released`, and its webhooks and post-call analysis arrive as for any completed call.\n\nMirai never hangs up the line: Plivo runs what comes next on the call. **Start your Plivo Transfer first** (`POST /Call/{call_uuid}/` with `aleg_url`), then release. With no transfer waiting, Plivo runs Mirai's answer to its end, which hangs up. Stopping Mirai's audio stream yourself with Plivo (`DELETE /Call/{call_uuid}/Stream/`) releases the call the same way.\n\nEvery other call (Mirai numbers, SIP trunks, web calls) is a 400 `release_unsupported`: use [Abort call](/api-reference/calls/abort-call) or a live takeover there. Asked again for a released call, it answers the same 202.",
+        "tags": [
+          "Calls"
+        ],
+        "parameters": [
+          {
+            "name": "call_id",
+            "in": "path",
+            "required": true,
+            "description": "The call's id (`call_…`), from the `202` that created it.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "call_01K2M4RB8CDEFGHJKMNPQRST"
+          }
+        ],
+        "responses": {
+          "202": {
+            "description": "Released",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "Released": {
+                    "summary": "202 — released",
+                    "value": {
+                      "id": "call_01K2M4RB8CDEFGHJKMNPQRST",
+                      "status": "completed",
+                      "ended_reason": "released"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Not on your own Plivo account",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "Not on your own Plivo account": {
+                    "summary": "400 — not on your own Plivo account",
+                    "value": {
+                      "error": {
+                        "code": "release_unsupported",
+                        "message": "release leaves the phone line open, so it is only for calls on your own carrier account (your own Plivo connection)."
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Not live",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "Not live": {
+                    "summary": "409 — not live",
+                    "value": {
+                      "error": {
+                        "code": "call_not_active",
+                        "message": "call call_01K2M4RB8CDEFGHJKMNPQRST has ended"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Carrier did not confirm",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "Carrier did not confirm": {
+                    "summary": "503 — carrier did not confirm",
+                    "value": {
+                      "error": {
+                        "code": "release_unavailable",
+                        "message": "your carrier did not confirm that it stopped the agent's audio; the call carries on with the agent. Retry the release"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v2/calls/{call_id}/transcript": {
       "get": {
         "operationId": "get_call_transcript",
@@ -5971,6 +6143,9 @@
                   "ai": {
                     "type": "string"
                   },
+                  "announce": {
+                    "type": "string"
+                  },
                   "connect": {
                     "additionalProperties": false,
                     "properties": {
@@ -5997,6 +6172,9 @@
                     "type": "integer"
                   },
                   "verify": {
+                    "type": "string"
+                  },
+                  "whisper": {
                     "type": "string"
                   }
                 },
@@ -6026,6 +6204,8 @@
                     },
                     "ttl_secs": 45,
                     "instruction": "A colleague is joining the call. Ask the caller to hold for a moment.",
+                    "whisper": "Ravi Kumar, order 4411, wants a refund for a damaged parcel.",
+                    "announce": "Priya from our team is on the line now.",
                     "metadata": {
                       "ticket": "SUP-4411"
                     }
@@ -9502,6 +9682,11 @@
                                 "maximum": 60,
                                 "default": 45,
                                 "description": "How long to ring before the agent carries on, in seconds."
+                              },
+                              "whisper": {
+                                "type": "boolean",
+                                "default": false,
+                                "description": "When the person answers, they first hear a one-line brief the agent writes (the caller's name, company and need) before joining, and the caller hears a short line as they join. Off: they join straight away."
                               }
                             }
                           },
@@ -16517,7 +16702,7 @@
       "get": {
         "operationId": "get_campaign",
         "summary": "Get a campaign",
-        "description": "The campaign's settings, status and `counters`: how many contacts are in each status (`pending`, `dialing`, `completed`, `no_answer`, `busy`, `failed`, `voicemail`, `timeout`, `exhausted`, `suppressed`, `skipped`, `aborted`). Poll it to watch a campaign run.\n\n`status` is `draft`, `play`, `paused`, `stopped` or `completed`. `pause_reason` says why a campaign paused: `insufficient_balance`, `budget_exhausted`, `spend_limit_reached` (its sub-workspace's spending limit) or `connected_limit_reached` (its pause rule) when it paused itself, the reason you gave when you did, and null otherwise. A campaign paused for money or a limit waits for you to resume it.\n\nWith a pause rule set, `pause_after_connected_count` is how many calls have connected since `pause_after_connected_since`, when the count began.",
+        "description": "The campaign's settings, status and `counters`: how many contacts are in each status (`pending`, `dialing`, `completed`, `no_answer`, `busy`, `failed`, `voicemail`, `timeout`, `exhausted`, `suppressed`, `skipped`, `aborted`). Poll it to watch a campaign run.\n\n`status` is `draft`, `play`, `paused`, `stopped` or `completed`. `pause_reason` says why a campaign paused: `insufficient_balance`, `budget_exhausted`, `spend_limit_reached` (its sub-workspace's spending limit) or `connected_limit_reached` (its pause rule) when it paused itself, the reason you gave when you did, and null otherwise. A campaign paused for money or a limit waits for you to resume it.\n\n`wallet` appears while the wallet holds fewer of the campaign's calls at once than `max_concurrent` (each call holds its `max_duration_secs` at the per-minute rate before it dials), and on a campaign paused for the wallet: `balance_inr`, `held_inr` (held by calls in progress), `held_elsewhere_inr` (the part held by calls that aren't this campaign's), `hold_inr` (what each call holds), `rate_inr`, `max_duration_secs`, `calls_at_once` (what the campaign is running now), `max_concurrent`, `top_up_inr` (to add for `max_concurrent` at once) and `top_up_one_inr` (to add for one at a time), each with its `_paise` twin. Lower `max_concurrent` to `calls_at_once`, add `top_up_inr`, or lower `max_duration_secs`. It's absent when the wallet covers every slot.\n\nWith a pause rule set, `pause_after_connected_count` is how many calls have connected since `pause_after_connected_since`, when the count began.",
         "tags": [
           "Campaigns"
         ],
@@ -16587,6 +16772,79 @@
                       },
                       "archived": false,
                       "archived_at": null
+                    }
+                  },
+                  "Running: the wallet holds 1 call at a time": {
+                    "summary": "200 — running: the wallet holds 1 call at a time",
+                    "value": {
+                      "agent_revision": 1,
+                      "id": "cmp_01K79Q4T6W8XZ2B5D7F9H3JKMN",
+                      "object": "campaign",
+                      "name": "सर्विस रिमाइंडर — अक्टूबर",
+                      "agent_id": "agt_01K2M4P7QRSTVWXYZ0A1B2C3",
+                      "tier": "t5",
+                      "status": "play",
+                      "pause_reason": null,
+                      "timezone": "Asia/Kolkata",
+                      "start_date": "2026-10-12",
+                      "end_date": "2026-10-16",
+                      "slots": [
+                        {
+                          "start": "10:00",
+                          "end": "13:00"
+                        },
+                        {
+                          "start": "16:00",
+                          "end": "19:00"
+                        }
+                      ],
+                      "max_concurrent": 5,
+                      "retry_count": 1,
+                      "re_attempt_period_secs": 3600,
+                      "max_duration_secs": 600,
+                      "budget_paise": 100000,
+                      "spent_paise": 5000,
+                      "pause_after_connected": 100,
+                      "pause_after_connected_count": 0,
+                      "pause_after_connected_since": "2026-10-09T06:12:40Z",
+                      "skip_called_before": false,
+                      "keyterms": [
+                        "सर्विस",
+                        "नेक्सॉन"
+                      ],
+                      "final_results": true,
+                      "created_at": "2026-10-09T06:12:40Z",
+                      "updated_at": "2026-10-12T04:32:16Z",
+                      "counters": {
+                        "completed": 1,
+                        "dialing": 1,
+                        "pending": 198
+                      },
+                      "archived": false,
+                      "archived_at": null,
+                      "wallet": {
+                        "balance_inr": 85.82,
+                        "balance_paise": 8582,
+                        "held_inr": 50,
+                        "held_paise": 5000,
+                        "calls_in_progress": 1,
+                        "available_inr": 35.82,
+                        "available_paise": 3582,
+                        "hold_inr": 50,
+                        "hold_paise": 5000,
+                        "rate_inr": 5,
+                        "rate_paise": 500,
+                        "max_duration_secs": 600,
+                        "calls_at_once": 1,
+                        "max_concurrent": 5,
+                        "held_elsewhere_inr": 0,
+                        "held_elsewhere_paise": 0,
+                        "top_up_inr": 165,
+                        "top_up_paise": 16500,
+                        "top_up_one_inr": 0,
+                        "top_up_one_paise": 0,
+                        "fundable": 1
+                      }
                     }
                   },
                   "Paused: the wallet ran out": {
@@ -16718,7 +16976,7 @@
       "post": {
         "operationId": "start_campaign",
         "summary": "Start a campaign",
-        "description": "**Dials real people and spends credit.** Every contact on the campaign gets called, so check the numbers first.\n\nWorks on a draft or a paused campaign. A 202 means the campaign is running; it doesn't mean a phone is ringing yet. Outside its calling window it stays `play` and waits for the window to open.\n\nIf your wallet won't cover every remaining contact, the campaign still starts and the answer carries `funded_calls`, a rough count of how many calls the balance pays for. It dials those, then pauses itself with `pause_reason: insufficient_balance`. Top up and start it again to carry on.",
+        "description": "**Dials real people and spends credit.** Every contact on the campaign gets called, so check the numbers first.\n\nWorks on a draft or a paused campaign. A 202 means the campaign is running; it doesn't mean a phone is ringing yet. Outside its calling window it stays `play` and waits for the window to open.\n\nIf your wallet won't cover every remaining contact, the campaign still starts and the answer carries `funded_calls`, a rough count of how many calls the balance pays for. It dials those, then pauses itself with `pause_reason: insufficient_balance`. Top up and start it again to carry on.\n\nEach call holds its `max_duration_secs` at the campaign's per-minute rate before it dials (10 minutes at ₹5/min holds ₹50), so the campaign never has more calls in flight than the wallet can hold. When that's fewer than `max_concurrent`, it runs fewer at a time and [Get a campaign](/api-reference/campaigns/get-a-campaign) says so in `wallet`. When the wallet can't hold one call, it pauses with `insufficient_balance` once its calls in progress end. A call the wallet refused doesn't use the contact's attempt.",
         "tags": [
           "Campaigns"
         ],

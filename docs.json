@@ -196,6 +196,7 @@
               "POST /v2/calls/{call_id}/control",
               "GET /v2/calls/{call_id}/control/{control_id}",
               "POST /v2/calls/{call_id}/abort",
+              "POST /v2/calls/{call_id}/release",
               "GET /v2/calls/{call_id}/transcript",
               "GET /v2/calls/{call_id}/recording",
               "GET /v2/calls/{call_id}/analysis",
