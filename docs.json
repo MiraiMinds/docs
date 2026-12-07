@@ -682,6 +682,10 @@
   "navbar": {
     "links": [
       {
+        "label": "Pricing",
+        "href": "https://voice.miraiminds.co/pricing"
+      },
+      {
         "label": "Sign in",
         "href": "https://console.voice.miraiminds.co"
       },
@@ -717,6 +721,10 @@
         "header": "Voice Infra",
         "items": [
           {
+            "label": "AI calling agents",
+            "href": "https://voice.miraiminds.co/ai-calling"
+          },
+          {
             "label": "Pricing",
             "href": "https://voice.miraiminds.co/pricing"
           },
@@ -725,8 +733,33 @@
             "href": "https://voice.miraiminds.co/use-cases"
           },
           {
+            "label": "Real-estate developers",
+            "href": "https://voice.miraiminds.co/use-cases/real-estate"
+          },
+          {
+            "label": "Voice AI in India",
+            "href": "https://voice.miraiminds.co/voice-ai-india"
+          }
+        ]
+      },
+      {
+        "header": "Models and tools",
+        "items": [
+          {
             "label": "Mira TTS",
             "href": "https://voice.miraiminds.co/models/text-to-speech"
+          },
+          {
+            "label": "Mira STT",
+            "href": "https://voice.miraiminds.co/models/speech-to-text"
+          },
+          {
+            "label": "Hindi text to speech, free",
+            "href": "https://voice.miraiminds.co/tools/hindi-text-to-speech"
+          },
+          {
+            "label": "All free tools",
+            "href": "https://voice.miraiminds.co/tools"
           }
         ]
       },
