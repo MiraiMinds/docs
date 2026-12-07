@@ -20,6 +20,11 @@ including the Hinglish most calls are in. The HTTP endpoint speaks OpenAI's
 you change the base URL and the model name. For live audio, the same key opens
 a WebSocket that sends text back while the person is still talking.
 
+To try it on your own clip with no key, use the free [audio to text](https://voice.miraiminds.co/tools/audio-to-text)
+page or the one for your language, such as [Hindi](https://voice.miraiminds.co/tools/hindi-audio-to-text) or
+[Tamil](https://voice.miraiminds.co/tools/tamil-audio-to-text). It sends the same
+`POST /v1/audio/transcriptions` request with `mira-stt`.
+
 <Tip>
 **Which one do I use?** One clip of up to two minutes, text back in one
 answer: the HTTP endpoint in step 2. Live audio, such as a call in progress:
