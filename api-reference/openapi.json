@@ -51,7 +51,7 @@
     },
     {
       "name": "Phone numbers",
-      "description": "The numbers your agents answer. Each one comes from the **Telephony** section:\n\n* **Rented from Mirai.** Once the rental is active, the number shows up here by itself (`ownership: managed`).\n* **From your own Plivo account.** Connect the account in Telephony, list its numbers, then bring one here with [Import a Plivo number](/api-reference/phone-numbers/import-a-plivo-number) (`ownership: customer`). Plivo keeps billing you for it.\n* **On your own SIP trunk.** Connect the trunk in Telephony, then add each of its numbers with *Add a number on your SIP trunk* (`provider: sip`). It arrives `ready`: assign an agent and it answers.\n\nAfter that it's two steps, in this order: [Assign an agent](/api-reference/phone-numbers/assign-an-agent) (who answers), then [Turn on incoming calls](/api-reference/phone-numbers/turn-on-incoming-calls). `state` is `imported` until calls are on and `ready` after; `error` means the last attempt to turn calls on failed, and `setup_error` says why.\n\nEvery change sends the number's current `version`, and each change raises it by one. If you're not sure what it is, read the number first; a stale version is a 409 `conflict` and changes nothing.\n\nTo call out from one of your numbers, place a call with `phone_number_id` set to its id once it is `ready` (Indian destinations only). Calls on your numbers are billed like any other call.\n\nEvery number also says how it is doing in `health`: `state` is `active`, `warming` (its first week, at half its pool's pace), `resting`, `cooling` (rested three times in a day; waits for you) or `retired`, with this hour's attempts and seven days of answers. You can rest, resume and retire your own numbers; a resting or retired number still answers calls to it."
+      "description": "The numbers your agents answer. Each one comes from the **Telephony** section:\n\n* **Rented from Mirai.** Once the rental is active, the number shows up here by itself (`ownership: managed`).\n* **From your own Plivo account.** Connect the account in Telephony, list its numbers, then bring one here with [Import a Plivo number](/api-reference/phone-numbers/import-a-plivo-number) (`ownership: customer`). Plivo keeps billing you for it.\n* **On your own SIP trunk.** Connect the trunk in Telephony, then add each of its numbers with *Add a number on your SIP trunk* (`provider: sip`). It arrives `ready`: assign an agent and it answers.\n\nAfter that it's two steps, in this order: [Assign an agent](/api-reference/phone-numbers/assign-an-agent) (who answers), then [Turn on incoming calls](/api-reference/phone-numbers/turn-on-incoming-calls). `state` is `imported` until calls are on and `ready` after; `error` means the last attempt to turn calls on failed, and `setup_error` says why.\n\nEvery change sends the number's current `version`, and each change raises it by one. If you're not sure what it is, read the number first; a stale version is a 409 `conflict` and changes nothing.\n\nTo call out from one of your numbers, place a call with `phone_number_id` set to its id once it is `ready` (Indian destinations only). Calls on your numbers are billed like any other call.\n\nEvery number also says how it is doing in `health`: `state` is `active`, `warming` (its first week, at half its pool's pace), `resting`, `cooling` (rested three times in a day; waits for you) or `retired`, with this hour's attempts and seven days of answers. You can rest, resume and retire your own numbers; a resting or retired number still answers calls to it.\n\nA number you imported or added on your trunk can be deleted when nothing uses it any more. It can then be added again at once, here or in another workspace."
     },
     {
       "name": "Phone pools",
@@ -797,11 +797,11 @@
                             "properties": {
                               "enabled": {
                                 "default": false,
-                                "description": "Run the analysis after every call that connected; a call that never connected is skipped (not_connected), and so is a call that connected but where nobody spoke (no_conversation). Default false. On the T1 plan, your workspace's insights setting decides this for each call instead.",
+                                "description": "Run the analysis after every call that connected; a call that never connected is skipped (not_connected), and so is a call that connected but where the caller never spoke (no_conversation, with the outcome no_response). Default false. On the T1 plan, your workspace's insights setting decides this for each call instead.",
                                 "type": "boolean"
                               },
                               "outcomes": {
-                                "description": "The fixed list of outcomes a call of this agent can end with, for reports and follow-up actions. After every call the analysis runs on, the same model request that writes summary, success and data also picks exactly one of these names, or none (null) when none fits or the transcript does not show it; a name that is not on the list is never published. The result is the call's top-level outcome (and analysis.outcome) on GET /v2/calls/{id}, list_calls, call.processed and call.analysis.*, and an outcome column in the call exports. At most 20 entries. Independent of output_schema: a result field of your own named outcome stays in analysis.data as before. Only calls whose analysis runs are classified (analysis.enabled, or your T1 insights setting). Revisioned with the agent like every analysis field; PATCH replaces the whole analysis block, so send outcomes again with it.",
+                                "description": "The fixed list of outcomes a call of this agent can end with, for reports and follow-up actions. After every call the analysis runs on, the same model request that writes summary, success and data also picks exactly one of these names, or none (null) when none fits or the transcript does not show it; a name that is not on the list is never published. The result is the call's top-level outcome (and analysis.outcome) on GET /v2/calls/{id}, list_calls, call.processed and call.analysis.*, and an outcome column in the call exports. At most 20 entries. Independent of output_schema: a result field of your own named outcome stays in analysis.data as before. Only calls whose analysis runs are classified (analysis.enabled, or your T1 insights setting). no_response is reserved: a call that connected where the caller never spoke gets it on every such agent, listed or not, and you may list it too (same meaning). Revisioned with the agent like every analysis field; PATCH replaces the whole analysis block, so send outcomes again with it.",
                                 "items": {
                                   "additionalProperties": false,
                                   "properties": {
@@ -1377,7 +1377,7 @@
                         "type": "string"
                       },
                       "secondary_languages": {
-                        "description": "Other languages callers may speak. Speech recognition listens for them as well as the primary language. Optional; the primary language is never repeated here. Entries are reduced to their base code (gu-IN is saved as gu; or is accepted for od), duplicates and the primary language are dropped, and at most 4 remain. A PATCH replaces the whole list; [] or null clears it.",
+                        "description": "Other languages callers may speak. Speech recognition listens for them as well as the primary language. Optional; the primary language is never repeated here. Entries are reduced to their base code (gu-IN is saved as gu; or is accepted for od), duplicates and the primary language are dropped, and at most 10 remain. A PATCH replaces the whole list; [] or null clears it.",
                         "items": {
                           "enum": [
                             "hi",
@@ -1394,7 +1394,7 @@
                           ],
                           "type": "string"
                         },
-                        "maxItems": 4,
+                        "maxItems": 10,
                         "type": "array"
                       },
                       "system_prompt": {
@@ -1590,7 +1590,7 @@
                         "type": "string"
                       },
                       "secondary_languages": {
-                        "description": "Other languages callers may speak on this call. Base codes (gu-IN is read as gu; or as od); duplicates and the main language are dropped; at most 4. [] listens for the main language only.",
+                        "description": "Other languages callers may speak on this call. Base codes (gu-IN is read as gu; or as od); duplicates and the main language are dropped; at most 10. [] listens for the main language only.",
                         "items": {
                           "enum": [
                             "hi",
@@ -1607,7 +1607,7 @@
                           ],
                           "type": "string"
                         },
-                        "maxItems": 4,
+                        "maxItems": 10,
                         "type": "array"
                       },
                       "voice_id": {
@@ -3606,7 +3606,7 @@
                         "type": "string"
                       },
                       "secondary_languages": {
-                        "description": "Other languages callers may speak on this call. Base codes (gu-IN is read as gu; or as od); duplicates and the main language are dropped; at most 4. [] listens for the main language only.",
+                        "description": "Other languages callers may speak on this call. Base codes (gu-IN is read as gu; or as od); duplicates and the main language are dropped; at most 10. [] listens for the main language only.",
                         "items": {
                           "enum": [
                             "hi",
@@ -3623,7 +3623,7 @@
                           ],
                           "type": "string"
                         },
-                        "maxItems": 4,
+                        "maxItems": 10,
                         "type": "array"
                       },
                       "voice_id": {
@@ -4117,6 +4117,7 @@
             "required": false,
             "description": "RFC 3339, created at or after.",
             "schema": {
+              "format": "date-time",
               "type": "string"
             },
             "example": "2026-10-01T00:00:00Z"
@@ -4127,6 +4128,7 @@
             "required": false,
             "description": "RFC 3339, created before (not included).",
             "schema": {
+              "format": "date-time",
               "type": "string"
             },
             "example": "2026-11-01T00:00:00Z"
@@ -4165,6 +4167,10 @@
             "required": false,
             "description": "inbound or outbound.",
             "schema": {
+              "enum": [
+                "inbound",
+                "outbound"
+              ],
               "type": "string"
             },
             "example": "outbound"
@@ -4203,6 +4209,36 @@
             "name": "outcome",
             "required": false,
             "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "offset",
+            "required": false,
+            "schema": {
+              "maximum": 100000,
+              "minimum": 0,
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "channel",
+            "required": false,
+            "schema": {
+              "description": "One or more of phone, web, text, realtime, comma-separated.",
+              "pattern": "^(phone|web|text|realtime)(,(phone|web|text|realtime))*$",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "result",
+            "required": false,
+            "schema": {
+              "description": "One or more of connected, not_answered, failed, stopped, in_progress, other, comma-separated.",
+              "pattern": "^(connected|not_answered|failed|stopped|in_progress|other)(,(connected|not_answered|failed|stopped|in_progress|other))*$",
               "type": "string"
             }
           }
@@ -4532,6 +4568,7 @@
             "required": false,
             "description": "",
             "schema": {
+              "format": "date-time",
               "type": "string"
             },
             "example": "2026-10-01T00:00:00Z"
@@ -4542,9 +4579,78 @@
             "required": false,
             "description": "",
             "schema": {
+              "format": "date-time",
               "type": "string"
             },
             "example": "2026-11-01T00:00:00Z"
+          },
+          {
+            "in": "query",
+            "name": "agent_id",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "campaign_id",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "direction",
+            "required": false,
+            "schema": {
+              "enum": [
+                "inbound",
+                "outbound"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "channel",
+            "required": false,
+            "schema": {
+              "description": "One or more of phone, web, text, realtime, comma-separated.",
+              "pattern": "^(phone|web|text|realtime)(,(phone|web|text|realtime))*$",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "result",
+            "required": false,
+            "schema": {
+              "description": "One or more of connected, not_answered, failed, stopped, in_progress, other, comma-separated.",
+              "pattern": "^(connected|not_answered|failed|stopped|in_progress|other)(,(connected|not_answered|failed|stopped|in_progress|other))*$",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "phone",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "group",
+            "required": false,
+            "schema": {
+              "description": "agent adds by_agent: the same calls per agent.",
+              "enum": [
+                "agent"
+              ],
+              "type": "string"
+            }
           }
         ],
         "responses": {
@@ -5727,7 +5833,7 @@
       "get": {
         "operationId": "get_call_analysis",
         "summary": "Get call analysis",
-        "description": "The post-call analysis on its own, apart from the call's status: a call can be `completed` while its analysis is still `processing`.\n\n`analysis.state` is `waiting_for_call`, `pending`, `processing`, `completed`, `failed` or `skipped` (analysis is off for the agent, or the call never connected). `summary`, `success` and `data` (shaped by the agent's `analysis.output_schema`) arrive with `completed`. `generation` counts the attempts; send it back as `if_generation` to retry. The examples are for an agent with `analysis.enabled: true` and an `output_schema`; the Agents section's agent has analysis off, so its calls read `skipped`.\n\n`delivery` is the webhook that carries the result to the call's `webhook_url` (`call.analysis.completed`, `.failed` or `.skipped`): `not_requested` when the call has no webhook, `delivered` once your endpoint took it, `failed` once every automatic retry was used up.",
+        "description": "The post-call analysis on its own, apart from the call's status: a call can be `completed` while its analysis is still `processing`.\n\n`analysis.state` is `waiting_for_call`, `pending`, `processing`, `completed`, `failed` or `skipped` (analysis is off for the agent, the call never connected, or it connected and the caller never spoke). `summary`, `success` and `data` (shaped by the agent's `analysis.output_schema`) arrive with `completed`. A call where the caller never spoke is `skipped` with `error.code` `no_conversation`, and still says what happened: `outcome` `no_response` (reserved on every agent), a one-line `summary` and `success: false`. `generation` counts the attempts; send it back as `if_generation` to retry. The examples are for an agent with `analysis.enabled: true` and an `output_schema`; the Agents section's agent has analysis off, so its calls read `skipped`.\n\n`delivery` is the webhook that carries the result to the call's `webhook_url` (`call.analysis.completed`, `.failed` or `.skipped`): `not_requested` when the call has no webhook, `delivered` once your endpoint took it, `failed` once every automatic retry was used up.",
         "tags": [
           "Calls"
         ],
@@ -5766,6 +5872,30 @@
                           "service_booked": true,
                           "preferred_date": "2026-10-18",
                           "callback_needed": false
+                        },
+                        "completed_at": "2026-10-09T09:17:08Z"
+                      },
+                      "delivery": {
+                        "state": "delivered",
+                        "event_id": "evt_01K2M4S6Q8T0W2Y4A6C8E0G2J4",
+                        "attempts": 1
+                      }
+                    }
+                  },
+                  "The caller never spoke": {
+                    "summary": "200 — the caller never spoke",
+                    "value": {
+                      "call_id": "call_01K2M4RB8CDEFGHJKMNPQRST",
+                      "analysis": {
+                        "state": "skipped",
+                        "generation": 1,
+                        "agent_revision": 4,
+                        "summary": "The call connected, but the caller never spoke.",
+                        "success": false,
+                        "outcome": "no_response",
+                        "error": {
+                          "code": "no_conversation",
+                          "message": "The call connected, but the caller never spoke"
                         },
                         "completed_at": "2026-10-09T09:17:08Z"
                       },
@@ -15203,7 +15333,7 @@
                               "type": "string"
                             },
                             "secondary_languages": {
-                              "description": "Other languages callers may speak on this call. Base codes (gu-IN is read as gu; or as od); duplicates and the main language are dropped; at most 4. [] listens for the main language only.",
+                              "description": "Other languages callers may speak on this call. Base codes (gu-IN is read as gu; or as od); duplicates and the main language are dropped; at most 10. [] listens for the main language only.",
                               "items": {
                                 "enum": [
                                   "hi",
@@ -15220,7 +15350,7 @@
                                 ],
                                 "type": "string"
                               },
-                              "maxItems": 4,
+                              "maxItems": 10,
                               "type": "array"
                             },
                             "voice_id": {
@@ -15796,7 +15926,7 @@
                               "type": "string"
                             },
                             "secondary_languages": {
-                              "description": "Other languages callers may speak on this call. Base codes (gu-IN is read as gu; or as od); duplicates and the main language are dropped; at most 4. [] listens for the main language only.",
+                              "description": "Other languages callers may speak on this call. Base codes (gu-IN is read as gu; or as od); duplicates and the main language are dropped; at most 10. [] listens for the main language only.",
                               "items": {
                                 "enum": [
                                   "hi",
@@ -15813,7 +15943,7 @@
                                 ],
                                 "type": "string"
                               },
-                              "maxItems": 4,
+                              "maxItems": 10,
                               "type": "array"
                             },
                             "voice_id": {
@@ -20507,6 +20637,102 @@
             }
           }
         }
+      },
+      "delete": {
+        "operationId": "delete_phone_number",
+        "summary": "Delete a number",
+        "description": "Deletes one of your own numbers: one imported from your Plivo account or added on your SIP trunk. At once it stops taking and placing calls, its agent is unassigned and it's gone from [List phone numbers](/api-reference/phone-numbers/list-phone-numbers) (404 from then on). Its call history stays. The number is free again: [Import a Plivo number](/api-reference/phone-numbers/import-a-plivo-number) or *Add a number on your SIP trunk* can add it straight away, here or in another workspace.\n\nNothing changes at Plivo or your carrier. A Plivo number keeps pointing at Mirai until you change it in Plivo; calls that still reach us for it aren't answered.\n\nRefused, with nothing changed, while something still depends on it: 409 `number_in_use` while a campaign that isn't finished or archived, an agent or a phone pool uses it (`used_by` names them), 409 `live_calls` during a call on it, and 409 `number_rented` for a number rented from Mirai: turn its renewal off (*Telephony → Change auto-renewal*) and it is released at the end of its paid term.",
+        "tags": [
+          "Phone numbers"
+        ],
+        "parameters": [
+          {
+            "name": "phone_number_id",
+            "in": "path",
+            "required": true,
+            "description": "The phone number's id (`phn_…`).",
+            "schema": {
+              "type": "string"
+            },
+            "example": "phn_01K9Q3A7C2E4G6J8M0P2R4T6V8"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Deleted",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "Deleted": {
+                    "summary": "200 — deleted",
+                    "value": {
+                      "id": "phn_01K9Q3A7C2E4G6J8M0P2R4T6V8",
+                      "object": "phone_number",
+                      "number": "+918048123456",
+                      "deleted": true
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "A campaign and an agent use it",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "A campaign and an agent use it": {
+                    "summary": "409 — a campaign and an agent use it",
+                    "value": {
+                      "error": {
+                        "code": "number_in_use",
+                        "message": "+918048123456 is used by campaigns Diwali order confirmation and agents COD confirm; move them to another number or pool (or remove it from the pools) first",
+                        "used_by": [
+                          {
+                            "campaign_id": "cmp_01K79Q4T6W8XZ2B5D7F9H3JKMN",
+                            "name": "Diwali order confirmation"
+                          },
+                          {
+                            "agent_id": "agt_01K2M4P7QRSTVWXYZ0A1B2C3",
+                            "name": "COD confirm"
+                          }
+                        ]
+                      }
+                    }
+                  },
+                  "Rented from Mirai": {
+                    "summary": "409 — rented from Mirai",
+                    "value": {
+                      "error": {
+                        "code": "number_rented",
+                        "message": "+912248901234 is rented from Mirai, so it cannot be deleted here. Turn its renewal off (PATCH /v2/telephony/rentals/rent_01K9Q4B8D3F5H7K9N1Q3S5W7Y9 with cancel_at_period_end true) and it is released at the end of its paid term.",
+                        "rental_id": "rent_01K9Q4B8D3F5H7K9N1Q3S5W7Y9"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not in this workspace, or already deleted",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "Not in this workspace, or already deleted": {
+                    "summary": "404 — not in this workspace, or already deleted",
+                    "value": {
+                      "error": {
+                        "code": "not_found",
+                        "message": "Phone number not found"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
       }
     },
     "/v2/phone-numbers/{phone_number_id}/activate": {
@@ -24302,6 +24528,83 @@
                       "error": {
                         "code": "conflict",
                         "message": "The number/account is already connected or the configuration version changed; refresh before retrying"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "operationId": "delete_telephony_connection",
+        "summary": "Delete a connection",
+        "description": "Deletes a Plivo account or SIP trunk you connected. Delete its numbers first (*Phone numbers → Delete a number*): while it has any, it answers 409 `connection_in_use` with their count in `numbers`. No body.\n\nThe saved credentials (the Plivo Auth Token, the trunk password) are erased at once, a trunk's carrier addresses are no longer let in, and the connection is gone from [List Plivo connections](/api-reference/telephony/list-plivo-connections) (404 from then on). The same Plivo account can be connected again later, here or in another workspace. Calls it carried keep their history. Nothing changes at Plivo or your carrier. The account Mirai runs for your rented numbers can't be deleted (400 `not_supported`).",
+        "tags": [
+          "Telephony"
+        ],
+        "parameters": [
+          {
+            "name": "connection_id",
+            "in": "path",
+            "required": true,
+            "description": "The Plivo connection's id (`tcn_…`).",
+            "schema": {
+              "type": "string"
+            },
+            "example": "tcn_01K9Q2W5D8F3H6J9KMNPQRSTVW"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Deleted",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "Deleted": {
+                    "summary": "200 — deleted",
+                    "value": {
+                      "id": "tcn_01K9Q2W5D8F3H6J9KMNPQRSTVW",
+                      "object": "telephony_connection",
+                      "provider": "plivo",
+                      "deleted": true
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "It still has numbers",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "It still has numbers": {
+                    "summary": "409 — it still has numbers",
+                    "value": {
+                      "error": {
+                        "code": "connection_in_use",
+                        "message": "Main Plivo account still has 2 phone numbers (delete them first: DELETE /v2/phone-numbers/{id})",
+                        "numbers": 2
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The account Mirai runs for you",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "The account Mirai runs for you": {
+                    "summary": "400 — the account Mirai runs for you",
+                    "value": {
+                      "error": {
+                        "code": "not_supported",
+                        "message": "This connection is managed by Mirai."
                       }
                     }
                   }
@@ -29434,11 +29737,11 @@
                 "properties": {
                   "enabled": {
                     "default": false,
-                    "description": "Run the analysis after every call that connected; a call that never connected is skipped (not_connected), and so is a call that connected but where nobody spoke (no_conversation). Default false. On the T1 plan, your workspace's insights setting decides this for each call instead.",
+                    "description": "Run the analysis after every call that connected; a call that never connected is skipped (not_connected), and so is a call that connected but where the caller never spoke (no_conversation, with the outcome no_response). Default false. On the T1 plan, your workspace's insights setting decides this for each call instead.",
                     "type": "boolean"
                   },
                   "outcomes": {
-                    "description": "The fixed list of outcomes a call of this agent can end with, for reports and follow-up actions. After every call the analysis runs on, the same model request that writes summary, success and data also picks exactly one of these names, or none (null) when none fits or the transcript does not show it; a name that is not on the list is never published. The result is the call's top-level outcome (and analysis.outcome) on GET /v2/calls/{id}, list_calls, call.processed and call.analysis.*, and an outcome column in the call exports. At most 20 entries. Independent of output_schema: a result field of your own named outcome stays in analysis.data as before. Only calls whose analysis runs are classified (analysis.enabled, or your T1 insights setting). Revisioned with the agent like every analysis field; PATCH replaces the whole analysis block, so send outcomes again with it.",
+                    "description": "The fixed list of outcomes a call of this agent can end with, for reports and follow-up actions. After every call the analysis runs on, the same model request that writes summary, success and data also picks exactly one of these names, or none (null) when none fits or the transcript does not show it; a name that is not on the list is never published. The result is the call's top-level outcome (and analysis.outcome) on GET /v2/calls/{id}, list_calls, call.processed and call.analysis.*, and an outcome column in the call exports. At most 20 entries. Independent of output_schema: a result field of your own named outcome stays in analysis.data as before. Only calls whose analysis runs are classified (analysis.enabled, or your T1 insights setting). no_response is reserved: a call that connected where the caller never spoke gets it on every such agent, listed or not, and you may list it too (same meaning). Revisioned with the agent like every analysis field; PATCH replaces the whole analysis block, so send outcomes again with it.",
                     "items": {
                       "additionalProperties": false,
                       "properties": {
@@ -30033,7 +30336,7 @@
               ],
               "type": "string"
             },
-            "maxItems": 4,
+            "maxItems": 10,
             "type": "array"
           },
           "system_prompt": {
@@ -30173,11 +30476,11 @@
                 "properties": {
                   "enabled": {
                     "default": false,
-                    "description": "Run the analysis after every call that connected; a call that never connected is skipped (not_connected), and so is a call that connected but where nobody spoke (no_conversation). Default false. On the T1 plan, your workspace's insights setting decides this for each call instead.",
+                    "description": "Run the analysis after every call that connected; a call that never connected is skipped (not_connected), and so is a call that connected but where the caller never spoke (no_conversation, with the outcome no_response). Default false. On the T1 plan, your workspace's insights setting decides this for each call instead.",
                     "type": "boolean"
                   },
                   "outcomes": {
-                    "description": "The fixed list of outcomes a call of this agent can end with, for reports and follow-up actions. After every call the analysis runs on, the same model request that writes summary, success and data also picks exactly one of these names, or none (null) when none fits or the transcript does not show it; a name that is not on the list is never published. The result is the call's top-level outcome (and analysis.outcome) on GET /v2/calls/{id}, list_calls, call.processed and call.analysis.*, and an outcome column in the call exports. At most 20 entries. Independent of output_schema: a result field of your own named outcome stays in analysis.data as before. Only calls whose analysis runs are classified (analysis.enabled, or your T1 insights setting). Revisioned with the agent like every analysis field; PATCH replaces the whole analysis block, so send outcomes again with it.",
+                    "description": "The fixed list of outcomes a call of this agent can end with, for reports and follow-up actions. After every call the analysis runs on, the same model request that writes summary, success and data also picks exactly one of these names, or none (null) when none fits or the transcript does not show it; a name that is not on the list is never published. The result is the call's top-level outcome (and analysis.outcome) on GET /v2/calls/{id}, list_calls, call.processed and call.analysis.*, and an outcome column in the call exports. At most 20 entries. Independent of output_schema: a result field of your own named outcome stays in analysis.data as before. Only calls whose analysis runs are classified (analysis.enabled, or your T1 insights setting). no_response is reserved: a call that connected where the caller never spoke gets it on every such agent, listed or not, and you may list it too (same meaning). Revisioned with the agent like every analysis field; PATCH replaces the whole analysis block, so send outcomes again with it.",
                     "items": {
                       "additionalProperties": false,
                       "properties": {
@@ -30748,7 +31051,7 @@
             "type": "string"
           },
           "secondary_languages": {
-            "description": "Other languages callers may speak. Speech recognition listens for them as well as the primary language. Optional; the primary language is never repeated here. Entries are reduced to their base code (gu-IN is saved as gu; or is accepted for od), duplicates and the primary language are dropped, and at most 4 remain.",
+            "description": "Other languages callers may speak. Speech recognition listens for them as well as the primary language. Optional; the primary language is never repeated here. Entries are reduced to their base code (gu-IN is saved as gu; or is accepted for od), duplicates and the primary language are dropped, and at most 10 remain.",
             "items": {
               "enum": [
                 "hi",
@@ -30765,7 +31068,7 @@
               ],
               "type": "string"
             },
-            "maxItems": 4,
+            "maxItems": 10,
             "type": "array"
           },
           "system_prompt": {
@@ -30855,11 +31158,11 @@
                 "properties": {
                   "enabled": {
                     "default": false,
-                    "description": "Run the analysis after every call that connected; a call that never connected is skipped (not_connected), and so is a call that connected but where nobody spoke (no_conversation). Default false. On the T1 plan, your workspace's insights setting decides this for each call instead.",
+                    "description": "Run the analysis after every call that connected; a call that never connected is skipped (not_connected), and so is a call that connected but where the caller never spoke (no_conversation, with the outcome no_response). Default false. On the T1 plan, your workspace's insights setting decides this for each call instead.",
                     "type": "boolean"
                   },
                   "outcomes": {
-                    "description": "The fixed list of outcomes a call of this agent can end with, for reports and follow-up actions. After every call the analysis runs on, the same model request that writes summary, success and data also picks exactly one of these names, or none (null) when none fits or the transcript does not show it; a name that is not on the list is never published. The result is the call's top-level outcome (and analysis.outcome) on GET /v2/calls/{id}, list_calls, call.processed and call.analysis.*, and an outcome column in the call exports. At most 20 entries. Independent of output_schema: a result field of your own named outcome stays in analysis.data as before. Only calls whose analysis runs are classified (analysis.enabled, or your T1 insights setting). Revisioned with the agent like every analysis field; PATCH replaces the whole analysis block, so send outcomes again with it.",
+                    "description": "The fixed list of outcomes a call of this agent can end with, for reports and follow-up actions. After every call the analysis runs on, the same model request that writes summary, success and data also picks exactly one of these names, or none (null) when none fits or the transcript does not show it; a name that is not on the list is never published. The result is the call's top-level outcome (and analysis.outcome) on GET /v2/calls/{id}, list_calls, call.processed and call.analysis.*, and an outcome column in the call exports. At most 20 entries. Independent of output_schema: a result field of your own named outcome stays in analysis.data as before. Only calls whose analysis runs are classified (analysis.enabled, or your T1 insights setting). no_response is reserved: a call that connected where the caller never spoke gets it on every such agent, listed or not, and you may list it too (same meaning). Revisioned with the agent like every analysis field; PATCH replaces the whole analysis block, so send outcomes again with it.",
                     "items": {
                       "additionalProperties": false,
                       "properties": {
@@ -31435,7 +31738,7 @@
             "type": "string"
           },
           "secondary_languages": {
-            "description": "Other languages callers may speak. Speech recognition listens for them as well as the primary language. Optional; the primary language is never repeated here. Entries are reduced to their base code (gu-IN is saved as gu; or is accepted for od), duplicates and the primary language are dropped, and at most 4 remain. A PATCH replaces the whole list; [] or null clears it.",
+            "description": "Other languages callers may speak. Speech recognition listens for them as well as the primary language. Optional; the primary language is never repeated here. Entries are reduced to their base code (gu-IN is saved as gu; or is accepted for od), duplicates and the primary language are dropped, and at most 10 remain. A PATCH replaces the whole list; [] or null clears it.",
             "items": {
               "enum": [
                 "hi",
@@ -31452,7 +31755,7 @@
               ],
               "type": "string"
             },
-            "maxItems": 4,
+            "maxItems": 10,
             "type": "array"
           },
           "system_prompt": {
@@ -31556,7 +31859,7 @@
           "error": {
             "properties": {
               "code": {
-                "description": "Why the analysis did not complete. On a skipped result: analysis_disabled (analysis was off for the call's agent revision), not_connected (the call never connected) or no_conversation (the call connected, but nobody spoke, so its transcript is empty and there was nothing to analyse; no model is called). On a failed result: analysis_failed. An uploaded recording's result (data.call.source upload) adds analysis_not_requested on a skipped result (transcribed only) and, on a failed result, the transcription failure's code (unsupported_audio, audio_too_long, no_speech, transcription_failed, transcription_unavailable, timed_out).",
+                "description": "Why the analysis did not complete. On a skipped result: analysis_disabled (analysis was off for the call's agent revision), not_connected (the call never connected) or no_conversation (the call connected, but the caller never spoke: its transcript is empty or holds only the agent's lines, so there was nothing to analyse; no model is called; the result still has outcome no_response, summary \"The call connected, but the caller never spoke.\" and success false). On a failed result: analysis_failed. An uploaded recording's result (data.call.source upload) adds analysis_not_requested on a skipped result (transcribed only) and, on a failed result, the transcription failure's code (unsupported_audio, audio_too_long, no_speech, transcription_failed, transcription_unavailable, timed_out).",
                 "type": "string"
               },
               "message": {
@@ -31570,7 +31873,7 @@
             "type": "integer"
           },
           "outcome": {
-            "description": "The name the analysis chose from the agent revision's analysis.outcomes. Present only on a completed analysis that chose one; the call object's top-level outcome carries the same name (null when there is none).",
+            "description": "The name the analysis chose from the agent revision's analysis.outcomes. Present on a completed analysis that chose one, and as no_response on a result skipped as no_conversation (the call connected, but the caller never spoke); absent otherwise. The call object's top-level outcome carries the same name (null when there is none).",
             "type": "string"
           },
           "state": {
@@ -32142,7 +32445,7 @@
             "type": "object"
           },
           "outcome": {
-            "description": "The call's outcome: the name the post-call analysis chose from its agent's analysis.outcomes, the same as analysis.outcome. null when the agent has no outcomes, when the analysis has not completed (yet) or did not run, and when none of the outcomes fits. On every call object: GET /v2/calls/{id}, list_calls (filter with outcome=) and every webhook's data.call. Events sent before the analysis (call.queued, call.started, call.completed and the other endings) say null; read it from call.analysis.completed, call.processed or GET. Not the agent home's own outcome (success, callback, talked, not_reached, ...), which classifies how any call ended.",
+            "description": "The call's outcome: the name the post-call analysis chose from its agent's analysis.outcomes, the same as analysis.outcome. no_response, reserved on every agent whose analysis runs, when the call connected but the caller never spoke (analysis skipped as no_conversation). null when the agent has no outcomes, when the analysis has not completed (yet) or did not run, and when none of the outcomes fits. On every call object: GET /v2/calls/{id}, list_calls (filter with outcome=) and every webhook's data.call. Events sent before the analysis (call.queued, call.started, call.completed and the other endings) say null; read it from call.analysis.completed (call.analysis.skipped for no_response), call.processed or GET. Not the agent home's own outcome (success, callback, talked, not_reached, ...), which classifies how any call ended.",
             "type": [
               "string",
               "null"
@@ -32270,7 +32573,7 @@
             "type": "integer"
           },
           "outcome": {
-            "description": "The name the analysis chose from the agent revision's analysis.outcomes. Present only on a completed analysis that chose one; the call object's top-level outcome carries the same name (null when there is none).",
+            "description": "The name the analysis chose from the agent revision's analysis.outcomes. Present on a completed analysis that chose one, and as no_response on a result skipped as no_conversation (the call connected, but the caller never spoke); absent otherwise. The call object's top-level outcome carries the same name (null when there is none).",
             "type": "string"
           },
           "state": {
@@ -32540,7 +32843,7 @@
             "type": "string"
           },
           "secondary_languages": {
-            "description": "Other languages callers may speak on this call. Base codes (gu-IN is read as gu; or as od); duplicates and the main language are dropped; at most 4. [] listens for the main language only.",
+            "description": "Other languages callers may speak on this call. Base codes (gu-IN is read as gu; or as od); duplicates and the main language are dropped; at most 10. [] listens for the main language only.",
             "items": {
               "enum": [
                 "hi",
@@ -32557,7 +32860,7 @@
               ],
               "type": "string"
             },
-            "maxItems": 4,
+            "maxItems": 10,
             "type": "array"
           },
           "voice_id": {
@@ -32631,8 +32934,106 @@
         "type": "object"
       },
       "CallSummary": {
-        "description": "GET /v2/calls/summary: this workspace's calls created in [from, to), or all of them when both are null. Every key is always present; counts are calls, one per call id.",
+        "description": "GET /v2/calls/summary: this workspace's calls created in [from, to) (all of them when both are null) that pass the filters sent. Every key is always present; counts are calls, one per call id.",
         "properties": {
+          "by_agent": {
+            "description": "With group=agent: the same calls per agent, most calls first, then the most recent, then by agent_id; at most 200. null without group.",
+            "items": {
+              "properties": {
+                "agent_id": {
+                  "description": "The agent's id; null for the calls with no agent.",
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "by_result": {
+                  "properties": {
+                    "connected": {
+                      "minimum": 0,
+                      "type": "integer"
+                    },
+                    "failed": {
+                      "minimum": 0,
+                      "type": "integer"
+                    },
+                    "in_progress": {
+                      "minimum": 0,
+                      "type": "integer"
+                    },
+                    "not_answered": {
+                      "minimum": 0,
+                      "type": "integer"
+                    },
+                    "other": {
+                      "minimum": 0,
+                      "type": "integer"
+                    },
+                    "stopped": {
+                      "minimum": 0,
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "connected",
+                    "not_answered",
+                    "failed",
+                    "stopped",
+                    "in_progress",
+                    "other"
+                  ],
+                  "type": "object"
+                },
+                "connected_secs": {
+                  "minimum": 0,
+                  "type": "integer"
+                },
+                "deleted": {
+                  "description": "The agent was deleted since, or is gone. false for no agent.",
+                  "type": "boolean"
+                },
+                "duration_secs": {
+                  "minimum": 0,
+                  "type": "integer"
+                },
+                "last_call_at": {
+                  "description": "When the agent's latest matching call was created, UTC, whole seconds.",
+                  "format": "date-time",
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "name": {
+                  "description": "The agent's name; empty when the agent is gone or for no agent.",
+                  "type": "string"
+                },
+                "total": {
+                  "minimum": 0,
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "agent_id",
+                "name",
+                "deleted",
+                "total",
+                "by_result",
+                "connected_secs",
+                "duration_secs",
+                "last_call_at"
+              ],
+              "type": "object"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "by_agent_truncated": {
+            "description": "With group=agent: true when agents past the first 200 were left out of by_agent. false without group.",
+            "type": "boolean"
+          },
           "by_channel": {
             "description": "Calls per channel: phone (dialled out, answered inbound, or WhatsApp), web (browser sessions), text (the console's typed test chat) and realtime (Realtime API sessions). The call object's channel says which one a call is.",
             "properties": {
@@ -32679,6 +33080,49 @@
             ],
             "type": "object"
           },
+          "by_result": {
+            "description": "Calls per result; every call is in exactly one, by the rules GET /v2/insights counts by: connected (answered by a person and ended the ordinary way), not_answered (rang out, busy or voicemail), failed (broke on our side), stopped (your own wallet, agent or pre-call tool stopped it), in_progress (not ended) and other (ended any other way).",
+            "properties": {
+              "connected": {
+                "minimum": 0,
+                "type": "integer"
+              },
+              "failed": {
+                "minimum": 0,
+                "type": "integer"
+              },
+              "in_progress": {
+                "minimum": 0,
+                "type": "integer"
+              },
+              "not_answered": {
+                "minimum": 0,
+                "type": "integer"
+              },
+              "other": {
+                "minimum": 0,
+                "type": "integer"
+              },
+              "stopped": {
+                "minimum": 0,
+                "type": "integer"
+              }
+            },
+            "required": [
+              "connected",
+              "not_answered",
+              "failed",
+              "stopped",
+              "in_progress",
+              "other"
+            ],
+            "type": "object"
+          },
+          "connected_secs": {
+            "description": "The connected calls' duration_secs, summed (by_result.connected's calls only): divide by 60 for connected minutes.",
+            "minimum": 0,
+            "type": "integer"
+          },
           "duration_secs": {
             "description": "The calls' duration_secs, summed. A call that never connected, or has not ended, adds 0.",
             "minimum": 0,
@@ -32707,7 +33151,7 @@
             ]
           },
           "total": {
-            "description": "Every call in the window, whatever its status. by_channel and by_direction each add up to it.",
+            "description": "Every call that passes the filters, whatever its status. by_channel, by_direction and by_result each add up to it.",
             "minimum": 0,
             "type": "integer"
           }
@@ -32717,9 +33161,13 @@
           "total",
           "by_channel",
           "by_direction",
+          "by_result",
           "duration_secs",
+          "connected_secs",
           "from",
-          "to"
+          "to",
+          "by_agent",
+          "by_agent_truncated"
         ],
         "type": "object"
       },

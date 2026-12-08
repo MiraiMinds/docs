@@ -295,6 +295,7 @@
               "POST /v2/phone-numbers/{phone_number_id}/rest",
               "POST /v2/phone-numbers/{phone_number_id}/resume",
               "POST /v2/phone-numbers/{phone_number_id}/retire",
+              "DELETE /v2/phone-numbers/{phone_number_id}",
               "GET /v2/phone-numbers/{phone_number_id}/health"
             ]
           },
@@ -332,6 +333,7 @@
               "GET /v2/telephony/connections/{connection_id}/numbers",
               "PATCH /v2/telephony/connections/{connection_id}",
               "POST /v2/telephony/connections/{connection_id}/verify",
+              "DELETE /v2/telephony/connections/{connection_id}",
               "POST /v2/telephony/test-calls",
               "GET /v2/telephony/inbound-misses"
             ]
