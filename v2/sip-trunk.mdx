@@ -35,11 +35,13 @@ under **Calls come from** for a campaign or an agent.
 | Audio | Plain RTP with G.711 μ-law (PCMU) or A-law (PCMA) |
 | How your carrier knows us | By our IP address. On calls we send, also by a username and password if your carrier asks for one. |
 | Numbers | Indian numbers (+91 and 10 digits), and calls to Indian numbers |
+| Passing a call to a person | Yes, with a [live human takeover](/v2/handoff): we ring your team member from the trunk number and join them to the caller. The agent can start it with the [`transfer_call` tool](/v2/handoff#let-the-agent-hand-over-transfer_call). |
 
 Not supported yet: encrypted calls (TLS and SRTP), registering with your
-carrier (SIP REGISTER), keypad tones (DTMF relay), call transfer, and numbers
-outside India. If your carrier insists on one of these, the trunk won't work
-with Mirai yet.
+carrier (SIP REGISTER), keypad tones (DTMF relay), and numbers outside India.
+If your carrier insists on one of these, the trunk won't work with Mirai yet.
+Handing a call back to your carrier with SIP REFER isn't supported yet either;
+use a takeover to pass the caller to a person.
 
 ## Step 1: Connect the trunk
 
