@@ -156,6 +156,12 @@ and processing events. The takeover's own events,
 `call.handoff.ended`, are in the
 [webhook subscriptions](/v2/webhook-subscriptions#calls) catalogue.
 
+A call your carrier transferred with
+[SIP REFER](/v2/sip-trunk#transfer-calls-with-sip-refer) ends `completed` with
+`ended_reason: "referred"` and lists its transfers in `data.call.transfers`.
+The transfer's own events, `call.transfer.started`, `call.transfer.succeeded`
+and `call.transfer.failed`, are in the same catalogue.
+
 [Campaigns](/v2/campaigns) add five more event types. We deliver them to the
 campaign's own `webhook_url`, signed with the same workspace secret and in the
 same envelope, with `data.campaign` in place of `data.call`.

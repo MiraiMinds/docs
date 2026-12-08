@@ -106,6 +106,7 @@ a key from a workspace that has not gone live is refused with
 | `handling` | string | Only on a call with a [human takeover](/v2/handoff): `ai` while the agent has the call, `human` once a person from your team has joined. |
 | `handoffs` | array | Only on a call with a human takeover: each takeover's `id`, `mode`, `connect`, `state`, `outcome`, `reason`, `created_at`, `joined_at`, `ended_at` and `duration_secs`. See [on the call](/v2/handoff#on-the-call). |
 | `segments` | array | Only on a call where a person joined after a human takeover: who handled each part, as `handled_by` (`ai` or `human`), `start_ms`, `end_ms` and, on a person's part, `handoff_id`. |
+| `transfers` | array | Only on a call with a [transfer with SIP REFER](/v2/sip-trunk#transfer-calls-with-sip-refer): each transfer's `id`, `method`, `to`, `state`, `reason`, `sip_status`, `message`, `created_at` and `ended_at`, oldest first. |
 
 ### Outcome
 
@@ -248,6 +249,7 @@ for control flow; use `ended_reason` for analytics and support.
 | `assistant-error` | `failed` | A failure on our side, while setting the call up or during it. Not billed. |
 | `transferred` | `completed` | The call ended while a person from your team was on it after a [human takeover](/v2/handoff): the person or the caller hung up, or you ended it with `end`. Billable. |
 | `released` | `completed` | You [released](#release-a-call) a live call on your own Plivo account, or your own Plivo stopped Mirai's audio stream. The agent left the call and the line stayed up, for example for your own Plivo transfer. Billed up to the release. |
+| `referred` | `completed` | Your carrier [transferred the caller with SIP REFER](#transfer-a-call) on your own SIP trunk, and the agent left the call. Billed up to the transfer. |
 | `balance-exhausted` | `completed` | Reserved for a call ended when the wallet emptied mid-call. **Not wired, so no call emits this yet.** |
 
 <Note>
@@ -1034,6 +1036,32 @@ Asked again for a call that is already released, release answers the same
 | `409` | `call_not_active` | Not answered yet, already ended, or no longer live on your Plivo account |
 | `409` | `handoff_in_progress` | A live human takeover is under way on this call |
 | `503` | `release_unavailable` | Plivo didn't confirm that Mirai's stream stopped. The agent stays on the call; retry |
+
+## Transfer a call
+
+```http
+POST /v2/calls/{id}/transfer
+GET  /v2/calls/{id}/transfers
+GET  /v2/calls/{id}/transfers/{transfer_id}
+```
+
+On a call on **your own SIP trunk** with transfers turned on, asks your carrier
+to move the caller to `to` (an E.164 number or a `sip:` address) with SIP REFER.
+The agent leaves the call when your carrier connects the caller, and the call
+ends `completed` with `ended_reason: "referred"`. If it doesn't go through, the
+caller stays with the agent.
+
+```bash
+curl -X POST https://sandbox.voice.miraiminds.co/v2/calls/call_01JZQ9B4M8N3P6R2S5T7V9W1YA/transfer \
+  -H "Authorization: Bearer sk_live_YOUR_API_KEY" \
+  -H "Idempotency-Key: 5d0c7a52-transfer-1" \
+  -H "Content-Type: application/json" \
+  -d '{"to": "+919812345678"}'
+```
+
+It answers `202` with the transfer in `state: referring`. How to turn it on, the
+states, the reasons a transfer fails and the errors are in
+[Transfer calls with SIP REFER](/v2/sip-trunk#transfer-calls-with-sip-refer).
 
 ---
 

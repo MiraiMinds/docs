@@ -35,6 +35,24 @@ so the agent leaves without hanging up. See
 [Transfer callers on your own Plivo account](/cookbooks/transfer-on-your-own-plivo).
 </Tip>
 
+## A takeover or a transfer with SIP REFER
+
+On your own [SIP trunk](/v2/sip-trunk), you can also have your carrier move the
+caller with [SIP REFER](/v2/sip-trunk#transfer-calls-with-sip-refer). Pick by
+what should happen after the hand-over:
+
+| | Live human takeover | Transfer with SIP REFER |
+| :--- | :--- | :--- |
+| Who connects the person | We ring them, or they dial in | Your carrier |
+| The agent | Introduces the person, then stays quiet on the call | Leaves the call |
+| Recording, transcript, billing | Carry on while the person talks | Stop at the transfer |
+| How the call ends | `transferred`, when the person or caller hangs up | `referred`, at the transfer |
+| Where | Mirai numbers, your own telco account, SIP trunks, managed carrier lines, web calls | Your own SIP trunk with transfers turned on |
+| If it doesn't connect | The caller carries on with the agent | The caller carries on with the agent |
+
+The agent's `transfer_call` tool does either one: a takeover by default, or a
+REFER with `method: sip_refer`.
+
 ## Which way to connect
 
 | | We ring them (`dial_out`) | They dial in (`dial_in`) |
@@ -200,7 +218,9 @@ arms. The handoff's `initiator` is `agent`.
 
 | Setting | Meaning |
 | :--- | :--- |
-| `builtin.to` | Optional. The number to ring, `+91` and 10 digits. Leave it out to ring the agent's [handoff number](#set-the-handoff-number). |
+| `builtin.method` | Optional. `takeover` (the default) rings a person and joins them to the call. `sip_refer` has your carrier move the caller with [SIP REFER](/v2/sip-trunk#transfer-calls-with-sip-refer), on a call on your own SIP trunk with transfers turned on. Anywhere else it falls back to a takeover. |
+| `builtin.to` | Optional. The number to ring, `+91` and 10 digits. Leave it out to ring the agent's [handoff number](#set-the-handoff-number). With `sip_refer`, any E.164 number or a SIP address such as `sip:sales@pbx.example.com`. |
+| `builtin.if_refer_fails` | Optional, with `sip_refer` only. `stay` (the default): the agent keeps helping the caller. `takeover`: we ring `to` and join that person instead; `to` must then be an Indian number. |
 | `builtin.ring_secs` | Optional. How long we ring, 15 to 60 seconds. Default 45. |
 
 In Agent Studio, open **Tools**, choose **Transfer to a person** from the
