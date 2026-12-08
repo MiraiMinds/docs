@@ -17,7 +17,7 @@ under **Calls come from** for a campaign or an agent.
 | What | Your carrier's trunk, answered and dialled by your agents |
 | Cost | Your plan's rate, ₹5 a minute on T5. No line charge from us. |
 | Where | Console **Phone numbers**, or [the API](#set-it-up-through-the-api) |
-| Numbers | Indian +91, over UDP or TCP on port 5060 |
+| Numbers | Indian +91, over UDP or TCP |
 
 ## What you need
 
@@ -31,7 +31,7 @@ under **Calls come from** for a campaign or an agent.
 
 | | Supported |
 | :--- | :--- |
-| Signalling | SIP over UDP or TCP, port 5060 |
+| Signalling | SIP over UDP or TCP. Your carrier sends calls to our port 5080. |
 | Audio | Plain RTP with G.711 μ-law (PCMU) or A-law (PCMA) |
 | How your carrier knows us | By our IP address. On calls we send, also by a username and password if your carrier asks for one. |
 | Numbers | Indian numbers (+91 and 10 digits), and calls to Indian numbers |
@@ -66,30 +66,50 @@ password blank to keep the saved one. Changes apply from the next call.
 
 ## Step 2: Give your carrier our details
 
-After you connect, the trunk's card opens at **Point your trunk at us**. You'll
-find the card later under **Phone numbers → Accounts → Your SIP trunks**. Each
-value has a **Copy** button, and **Copy all** copies them together, ready to
-paste into an email to your carrier.
+After you connect, the trunk's card opens at **Give your carrier our
+details**. Once a call has worked each way, the same values sit under **Point
+your trunk at us**. You'll find the card later under **Phone numbers →
+Accounts → Your SIP trunks**. Each value has a **Copy** button, and **Copy
+all** copies both sets together, ready to paste into an email to your carrier.
 
-The card is the source of truth. If it ever differs from this page, use the
-card. Today it shows:
+The card shows both directions: where your carrier sends calls to us, and where
+our calls to your carrier come from. The card is the source of truth. If it
+ever differs from this page, use the card. Today it shows:
+
+**Calls to us**
 
 | On the card | Value |
 | :--- | :--- |
-| SIP address | `sip.miraiminds.co:5060` |
+| SIP address | `sip-in1.voice.miraiminds.co:5080` |
 | Transport | UDP or TCP |
-| Signalling IP | `168.220.248.249` |
-| Media IP | `168.220.248.249` |
+| Signalling IP | `154.221.33.210` |
+| Media IP | `154.221.33.210` |
 | Media ports | UDP `20000-29999` |
 | Codecs | PCMU, PCMA |
 
+**Our calls come from**
+
+| On the card | Value |
+| :--- | :--- |
+| Signalling IP | `154.221.33.210` |
+| SIP port | `5080` |
+| Media IP | `154.221.33.210` |
+| Media ports | UDP `20000-29999` |
+
 Ask your carrier to:
 
-- Send calls for your numbers to `sip.miraiminds.co`, port 5060, over the
-  transport you chose.
-- Accept calls and audio from `168.220.248.249`.
+- Send calls for your numbers to `sip-in1.voice.miraiminds.co`, port 5080,
+  over the transport you chose.
+- Put `154.221.33.210` on your trunk's IP access list, so it accepts our calls
+  and audio.
 - Send and receive audio on UDP ports 20000 to 29999 at that address, as PCMU
   or PCMA without encryption.
+
+<Note>
+Some carriers, such as Plivo India, refuse addresses they don't count as
+Indian. If your carrier refuses our calls with 403 even though
+`154.221.33.210` is on your IP access list, tell us.
+</Note>
 
 If you run a firewall or a session border controller between your carrier and
 us, open the same address and ports there.
@@ -305,11 +325,11 @@ speaks to the new party first) isn't supported.
 Plivo calls its SIP trunking Zentrunk. In the Plivo console, open **SIP
 Trunking** and:
 
-1. Create an IP access list with our IP address, `168.220.248.249`.
+1. Create an IP access list with the IP our calls come from, `154.221.33.210`.
 2. Create an outbound trunk that uses that list. Plivo gives the trunk a domain
    that looks like `123456789.zt.plivo.com`. You'll enter it in Mirai.
-3. Create an origination URI, `sip.miraiminds.co:5060`, and an inbound trunk
-   that uses it.
+3. Create an origination URI, `sip-in1.voice.miraiminds.co:5080`, and an
+   inbound trunk that uses it.
 4. Attach your Plivo number to the inbound trunk.
 
 <Warning>
@@ -372,9 +392,9 @@ register with them.
 | What you see | What to do |
 | :--- | :--- |
 | Calls to your number ring out or never reach the agent | Open the trunk's card. If it lists calls turned away from an address that isn't on your list, click **Add this address**, but only if your carrier confirms the address is theirs. Also check that the number is added to this trunk and has an agent to answer it. |
-| A call out fails as refused (403) | Your carrier turned the call down. Ask them to allow `168.220.248.249` and the number you call from (your caller ID). If your carrier gave you a username and password, check them with **Edit**. |
+| A call out fails as refused (403) | Your carrier refused the call. Check that `154.221.33.210` is on your trunk's IP access list, and that your carrier lets you call from the number you chose. Some carriers, such as Plivo India, refuse addresses they don't count as Indian; tell us if yours does. If the card says 401 or 407, check the username and password with **Edit**. |
 | A call out fails as not found (404) | Your carrier didn't recognise the number the way we wrote it. Under **Edit**, change **How your carrier writes numbers** or the **Dial prefix**, then call again. |
-| One-way audio, or no audio | Open UDP ports 20000 to 29999 to and from `168.220.248.249` on your side. Make sure your carrier doesn't require encrypted audio (SRTP). |
+| One-way audio, or no audio | Open UDP ports 20000 to 29999 to and from `154.221.33.210` on your side. Make sure your carrier doesn't require encrypted audio (SRTP). |
 | Busy or no answer | These are normal call results: the person was busy or didn't pick up. |
 
 ## Set it up through the API
@@ -394,7 +414,9 @@ set -euo pipefail
 
 `GET /v2/telephony/options` carries `sip` only when SIP trunks are on for your
 workspace. These are the values the console shows under **Point your trunk at
-us**.
+us**. `outbound` is where our calls to your carrier come from: put its
+`signalling_ips` on your trunk's IP access list. Each trunk you read back
+carries its own `sip.outbound` too.
 
 ```bash
 curl --fail-with-body -sS "$VOICE_BASE_URL/v2/telephony/options" \
@@ -403,14 +425,20 @@ curl --fail-with-body -sS "$VOICE_BASE_URL/v2/telephony/options" \
 
 ```json
 {
-  "address": "sip.miraiminds.co",
-  "port": 5060,
+  "address": "sip-in1.voice.miraiminds.co",
+  "port": 5080,
   "transports": ["udp", "tcp"],
-  "signalling_ips": ["168.220.248.249"],
-  "media_ips": ["168.220.248.249"],
+  "signalling_ips": ["154.221.33.210"],
+  "media_ips": ["154.221.33.210"],
   "media_ports": "20000-29999",
   "codecs": ["PCMU", "PCMA"],
-  "number_formats": ["e164", "e164_digits", "national", "local"]
+  "number_formats": ["e164", "e164_digits", "national", "local"],
+  "outbound": {
+    "signalling_ips": ["154.221.33.210"],
+    "port": 5080,
+    "media_ips": ["154.221.33.210"],
+    "media_ports": "20000-29999"
+  }
 }
 ```
 

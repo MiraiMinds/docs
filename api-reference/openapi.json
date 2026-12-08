@@ -22330,7 +22330,7 @@
       "get": {
         "operationId": "get_number_options",
         "summary": "Get number options",
-        "description": "What this workspace can do right now. `rentals_enabled` says whether you can rent; `managed_ready` turns true once your business verification is approved and your Mirai number account is set up. `verification_source` says whose verification you rent under: `workspace` (this workspace's own) or `account` (a sub-workspace without its own uses your account's approved one); `null` until one is ready. `mirai_terms` are the rental terms in paise: `amount_paise: 150000` is ₹1,500 every `term_months: 3`, with no setup fee and call minutes billed separately. `shared_test` is Mirai's shared test number.\n\n`catalog` lists the number types this workspace can rent from Mirai, in display order, each with its own price: `landline`, and `mobile` where Mirai has switched mobile numbers on for the workspace. If `mobile` isn't listed, you can't rent one yet. An API that predates number types leaves `catalog` out; renting is then landline only, at `mirai_terms`.\n\n`rental_wallet` says what your wallet can pay for: `live`, or `test_credit` for a workspace still on test credit. Test credit can't rent a number: a quote there answers 409 `live_wallet_required`.\n\n`sip` is there only when your workspace can connect its own SIP trunk. It is what to give your carrier: our SIP `address` and `port` and the `transports` we take, the `signalling_ips` and `media_ips` to allow, the `media_ports` range (UDP) and the `codecs` we speak, plus the `number_formats` a trunk may use.",
+        "description": "What this workspace can do right now. `rentals_enabled` says whether you can rent; `managed_ready` turns true once your business verification is approved and your Mirai number account is set up. `verification_source` says whose verification you rent under: `workspace` (this workspace's own) or `account` (a sub-workspace without its own uses your account's approved one); `null` until one is ready. `mirai_terms` are the rental terms in paise: `amount_paise: 150000` is ₹1,500 every `term_months: 3`, with no setup fee and call minutes billed separately. `shared_test` is Mirai's shared test number.\n\n`catalog` lists the number types this workspace can rent from Mirai, in display order, each with its own price: `landline`, and `mobile` where Mirai has switched mobile numbers on for the workspace. If `mobile` isn't listed, you can't rent one yet. An API that predates number types leaves `catalog` out; renting is then landline only, at `mirai_terms`.\n\n`rental_wallet` says what your wallet can pay for: `live`, or `test_credit` for a workspace still on test credit. Test credit can't rent a number: a quote there answers 409 `live_wallet_required`.\n\n`sip` is there only when your workspace can connect its own SIP trunk. It is what to give your carrier: our SIP `address` and `port` and the `transports` we take, the `signalling_ips` and `media_ips` to allow, the `media_ports` range (UDP) and the `codecs` we speak, plus the `number_formats` a trunk may use. `outbound` is where our calls to your carrier come from (`signalling_ips`, `port`, `media_ips`, `media_ports`): put its `signalling_ips` on your SIP trunk's IP access list. Each SIP trunk says its own `outbound` too.",
         "tags": [
           "Telephony"
         ],
@@ -22410,17 +22410,17 @@
                       "provider": "plivo",
                       "rentals_enabled": true,
                       "sip": {
-                        "address": "sip.miraiminds.co",
-                        "port": 5060,
+                        "address": "sip-in1.voice.miraiminds.co",
+                        "port": 5080,
                         "transports": [
                           "udp",
                           "tcp"
                         ],
                         "signalling_ips": [
-                          "168.220.248.249"
+                          "154.221.33.210"
                         ],
                         "media_ips": [
-                          "168.220.248.249"
+                          "154.221.33.210"
                         ],
                         "media_ports": "20000-29999",
                         "codecs": [
@@ -22432,7 +22432,17 @@
                           "e164_digits",
                           "national",
                           "local"
-                        ]
+                        ],
+                        "outbound": {
+                          "signalling_ips": [
+                            "154.221.33.210"
+                          ],
+                          "port": 5080,
+                          "media_ips": [
+                            "154.221.33.210"
+                          ],
+                          "media_ports": "20000-29999"
+                        }
                       }
                     }
                   }
@@ -24418,7 +24428,7 @@
       "get": {
         "operationId": "list_telephony_connections",
         "summary": "List Plivo connections",
-        "description": "The Plivo accounts this workspace uses. Besides the ones you connected (`ownership: customer`), it includes the account Mirai sets up for your rented numbers (`ownership: managed`), and any SIP trunk you connected (`provider: sip`). Credentials never come back. Up to 100 per page.\n\nA SIP trunk's `sip` also says what it has been doing:\n\n* `blocked_sources`: calls to one of its numbers that we turned away in the last 24 hours because they came from an IP address not in `inbound_sources`, one entry per address: `ip`, `number` (the trunk's number that was called), `calls` and `last_at`. If the address is your carrier's, add it to `inbound_sources` with *Change your SIP trunk*.\n* `activity`: `last_inbound` and `last_outbound`, each `null` until there is one, else `at`, `call_id` (`null` for a call in to a number you haven't added), `number` (the number dialled: yours for a call in, the person called for a call out) and `result`: `answered`, `not_answered` or `failed`. `reason_code` is `null` when answered, else `busy`, `no_answer`, `declined`, `carrier_refused`, `number_not_found`, `carrier_unreachable`, `refused_by_us` or `other`. `last_outbound` also has `sip_status`, what your carrier answered (403 when it refused the call).",
+        "description": "The Plivo accounts this workspace uses. Besides the ones you connected (`ownership: customer`), it includes the account Mirai sets up for your rented numbers (`ownership: managed`), and any SIP trunk you connected (`provider: sip`). Credentials never come back. Up to 100 per page.\n\nA SIP trunk's `sip` also says what it has been doing:\n\n* `blocked_sources`: calls to one of its numbers that we turned away in the last 24 hours because they came from an IP address not in `inbound_sources`, one entry per address: `ip`, `number` (the trunk's number that was called), `calls` and `last_at`. If the address is your carrier's, add it to `inbound_sources` with *Change your SIP trunk*.\n* `activity`: `last_inbound` and `last_outbound`, each `null` until there is one, else `at`, `call_id` (`null` for a call in to a number you haven't added), `number` (the number dialled: yours for a call in, the person called for a call out) and `result`: `answered`, `not_answered` or `failed`. `reason_code` is `null` when answered, else `busy`, `no_answer`, `declined`, `carrier_refused`, `number_not_found`, `carrier_unreachable`, `refused_by_us` or `other`. `last_outbound` also has `sip_status`, what your carrier answered (403 when it refused the call).\n* `outbound`: where our calls on this trunk come from, for your carrier's IP access list: `signalling_ips` and `port`, `media_ips` and the `media_ports` range (UDP). When your carrier refuses our calls with 403, check that `signalling_ips` is on the trunk's IP access list. Some carriers, such as Plivo India, refuse addresses they don't count as Indian; tell us if yours does.",
         "tags": [
           "Telephony"
         ],
@@ -24494,6 +24504,16 @@
                             "activity": {
                               "last_inbound": null,
                               "last_outbound": null
+                            },
+                            "outbound": {
+                              "signalling_ips": [
+                                "154.221.33.210"
+                              ],
+                              "port": 5080,
+                              "media_ips": [
+                                "154.221.33.210"
+                              ],
+                              "media_ports": "20000-29999"
                             }
                           }
                         }
@@ -24513,7 +24533,7 @@
       "get": {
         "operationId": "get_telephony_connection",
         "summary": "Get Plivo connection",
-        "description": "One connection, without its credentials. `state` is `verified` (in use) or `disabled`; `version` is what [Disable Plivo connection](/api-reference/telephony/disable-plivo-connection) needs. A SIP trunk also carries `sip`, its settings, with `has_password` instead of the password.\n\nA SIP trunk's `sip` also says what it has been doing:\n\n* `blocked_sources`: calls to one of its numbers that we turned away in the last 24 hours because they came from an IP address not in `inbound_sources`, one entry per address: `ip`, `number` (the trunk's number that was called), `calls` and `last_at`. If the address is your carrier's, add it to `inbound_sources` with *Change your SIP trunk*.\n* `activity`: `last_inbound` and `last_outbound`, each `null` until there is one, else `at`, `call_id` (`null` for a call in to a number you haven't added), `number` (the number dialled: yours for a call in, the person called for a call out) and `result`: `answered`, `not_answered` or `failed`. `reason_code` is `null` when answered, else `busy`, `no_answer`, `declined`, `carrier_refused`, `number_not_found`, `carrier_unreachable`, `refused_by_us` or `other`. `last_outbound` also has `sip_status`, what your carrier answered (403 when it refused the call).",
+        "description": "One connection, without its credentials. `state` is `verified` (in use) or `disabled`; `version` is what [Disable Plivo connection](/api-reference/telephony/disable-plivo-connection) needs. A SIP trunk also carries `sip`, its settings, with `has_password` instead of the password.\n\nA SIP trunk's `sip` also says what it has been doing:\n\n* `blocked_sources`: calls to one of its numbers that we turned away in the last 24 hours because they came from an IP address not in `inbound_sources`, one entry per address: `ip`, `number` (the trunk's number that was called), `calls` and `last_at`. If the address is your carrier's, add it to `inbound_sources` with *Change your SIP trunk*.\n* `activity`: `last_inbound` and `last_outbound`, each `null` until there is one, else `at`, `call_id` (`null` for a call in to a number you haven't added), `number` (the number dialled: yours for a call in, the person called for a call out) and `result`: `answered`, `not_answered` or `failed`. `reason_code` is `null` when answered, else `busy`, `no_answer`, `declined`, `carrier_refused`, `number_not_found`, `carrier_unreachable`, `refused_by_us` or `other`. `last_outbound` also has `sip_status`, what your carrier answered (403 when it refused the call).\n* `outbound`: where our calls on this trunk come from, for your carrier's IP access list: `signalling_ips` and `port`, `media_ips` and the `media_ports` range (UDP). When your carrier refuses our calls with 403, check that `signalling_ips` is on the trunk's IP access list. Some carriers, such as Plivo India, refuse addresses they don't count as Indian; tell us if yours does.",
         "tags": [
           "Telephony"
         ],
@@ -24580,6 +24600,16 @@
                         "activity": {
                           "last_inbound": null,
                           "last_outbound": null
+                        },
+                        "outbound": {
+                          "signalling_ips": [
+                            "154.221.33.210"
+                          ],
+                          "port": 5080,
+                          "media_ips": [
+                            "154.221.33.210"
+                          ],
+                          "media_ports": "20000-29999"
                         }
                       }
                     }
@@ -24636,6 +24666,16 @@
                             "reason_code": "carrier_refused",
                             "sip_status": 403
                           }
+                        },
+                        "outbound": {
+                          "signalling_ips": [
+                            "154.221.33.210"
+                          ],
+                          "port": 5080,
+                          "media_ips": [
+                            "154.221.33.210"
+                          ],
+                          "media_ports": "20000-29999"
                         }
                       }
                     }
@@ -24871,6 +24911,16 @@
                         "activity": {
                           "last_inbound": null,
                           "last_outbound": null
+                        },
+                        "outbound": {
+                          "signalling_ips": [
+                            "154.221.33.210"
+                          ],
+                          "port": 5080,
+                          "media_ips": [
+                            "154.221.33.210"
+                          ],
+                          "media_ports": "20000-29999"
                         }
                       }
                     }
