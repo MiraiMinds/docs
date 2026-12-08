@@ -116,6 +116,12 @@ a key from a workspace that has not gone live is refused with
 It is `null` when the agent has no outcomes, when the analysis has not
 finished or did not run, and when none of the outcomes fits.
 
+One outcome is reserved: a call that connected where the caller never spoke is
+`no_response`, on every agent with analysis on, whether or not the agent has
+outcomes. Its analysis summary is "The call connected, but the caller never
+spoke." and `success` is `false`. See
+[calls where the caller never spoke](/v2/analysis#calls-where-the-caller-never-spoke).
+
 It is on every call object: [`GET /v2/calls/{id}`](#get-a-call), each call in
 [`GET /v2/calls`](#list-calls) and `data.call` in every
 [webhook](/v2/webhooks). Events sent before the analysis (`call.queued`,
@@ -125,8 +131,9 @@ outcome from `call.analysis.completed`, `call.processed` or
 
 Filter the list by it: `GET /v2/calls?outcome=confirmed` keeps calls with that
 outcome. Up to 20 comma-separated names match any of them
-(`outcome=confirmed,cancelled`), and `outcome=null` keeps calls without one. It
-combines with the other filters. [Call downloads](#download-your-calls) add an
+(`outcome=confirmed,cancelled`), `outcome=no_response` keeps calls where the
+caller never spoke, and `outcome=null` keeps calls without one. It combines
+with the other filters. [Call downloads](#download-your-calls) add an
 `outcome` column after `summary` when the agent has outcomes.
 
 This is separate from the console's call results (success, callback, talked,
@@ -1085,7 +1092,7 @@ days and 100,000 calls per file.
 | `contact_id` | One campaign contact id, or up to 20 comma-separated. |
 | `direction` | `inbound` or `outbound`. Browser calls, text chats and realtime sessions are `outbound`. |
 | `phone` | The call's `to` or `from`: E.164 (`+919876543210`) or a 10-digit Indian number (`9876543210`). |
-| `outcome` | One name from your agents' [`analysis.outcomes`](/v2/analysis#outcomes), or up to 20 comma-separated. `null` matches calls whose `outcome` is `null`. |
+| `outcome` | One name from your agents' [`analysis.outcomes`](/v2/analysis#outcomes) or the reserved `no_response`, or up to 20 comma-separated. `null` matches calls whose `outcome` is `null`. |
 | `ids` | Up to 100 call ids, comma-separated. Returns the ones that are your calls and match the other filters, in list order. Unknown ids are left out. |
 | `updated_from` | RFC 3339. List by change instead: calls whose `updated_at` is at or after this instant, **oldest change first**. See [sync what changed](#sync-what-changed). |
 | `updated_to` | RFC 3339. Upper bound on `updated_at`, exclusive. |

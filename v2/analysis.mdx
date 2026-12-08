@@ -117,8 +117,10 @@ On the [call object](/v2/calls#the-call-object), in
 ```
 
 `status` is `done`, `failed` or `skipped`. A call that never connected is
-skipped, because there is no conversation to read. The same result, with what
-we know about sending it to you, is at its own endpoint:
+skipped, because there is no conversation to read. A call that connected where
+the caller never spoke is skipped too, and it still says what happened: its
+outcome is [`no_response`](#calls-where-the-caller-never-spoke). The same
+result, with what we know about sending it to you, is at its own endpoint:
 
 ```http
 GET /v2/calls/{id}/analysis
@@ -146,8 +148,10 @@ with `POST /v2/calls/{id}/analysis/retry` and the body
 `generation`.
 
 A [post-call tool](/v2/tools#after-a-call-send-the-outcome-to-your-crm) can
-read the result as `{{ analysis.summary }}`, `{{ analysis.success }}` and
-`{{ analysis.data.<field> }}`.
+read the result as `{{ analysis.summary }}`, `{{ analysis.success }}`,
+`{{ analysis.outcome }}` and `{{ analysis.data.<field> }}`. Post-call tools
+also run after a call where the caller never spoke, with `success` set to
+`false` and `outcome` set to `no_response`.
 
 ## What counts as done
 
@@ -224,6 +228,44 @@ It is `null` when none fits, and until the analysis has finished. Read it from
 `call.analysis.completed`, `call.processed` or
 [`GET /v2/calls/{id}`](/v2/calls#get-a-call), and list calls by it with
 [`GET /v2/calls?outcome=`](/v2/calls#list-calls).
+
+### Calls where the caller never spoke
+
+One outcome is reserved: `no_response`. A call gets it when it connected but
+the caller never said a word, such as a person who picked up and hung up while
+the agent was still greeting them. It applies on every agent with analysis on,
+whether or not you listed any outcomes.
+
+There is no conversation to read, so the analysis doesn't run a model. It is
+`skipped`, with the error code `no_conversation`, and it carries the outcome, a
+one-line summary and `success: false`:
+
+```json
+{
+  "outcome": "no_response",
+  "analysis": {
+    "status": "skipped",
+    "state": "skipped",
+    "summary": "The call connected, but the caller never spoke.",
+    "success": false,
+    "outcome": "no_response",
+    "error": {
+      "code": "no_conversation",
+      "message": "The call connected, but the caller never spoke"
+    }
+  }
+}
+```
+
+- It arrives in the `call.analysis.skipped` webhook and in `call.processed`.
+- List these calls with `GET /v2/calls?outcome=no_response`. `outcome=null`
+  does not match them.
+- You may list `no_response` in your own `outcomes`. It means the same thing,
+  and it is never refused.
+- A call that never connected, and an
+  [uploaded recording](/v2/recording-analysis), never gets `no_response`. Its
+  `outcome` stays `null`.
+- Calls analysed before 8 December 2026 keep `outcome: null`.
 
 ---
 
