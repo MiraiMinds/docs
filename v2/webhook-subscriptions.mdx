@@ -147,9 +147,14 @@ Scope: one agent or the whole workspace.
 | `call.handoff.started` | The person joined the call, and the agent stepped back. |
 | `call.handoff.failed` | The takeover did not connect. `data.handoff.reason` is `no_answer`, `expired`, `join_failed`, `caller_left`, `dial_failed` or `worker_unsupported`. Unless the caller left, the caller is still with the agent. |
 | `call.handoff.ended` | The person's part of the call is over, and the call ends with it. `data.handoff` has `duration_secs` and `ended_by`. |
+| `call.transfer.started` | A [transfer with SIP REFER](/v2/sip-trunk#transfer-calls-with-sip-refer) started: we asked your carrier to connect the caller to another number or SIP address. |
+| `call.transfer.succeeded` | Your carrier connected the caller and the agent left the call. The call ends `completed` with `ended_reason: "referred"`. |
+| `call.transfer.failed` | The transfer didn't go through. `data.transfer.reason` is `refused`, `carrier_failed`, `timeout`, `no_response`, `caller_left` or `call_ended`, with `sip_status` and a plain `message`. Unless the caller left, the caller is still with the agent. |
 
 `data.call` is the [call object](/v2/calls#the-call-object), the same object `GET /v2/calls/{id}` returns, on every call event. See [the call object in an event](/v2/webhooks#the-call-object-in-an-event). Takeover events also carry
-`data.handoff`, the [handoff object](/v2/handoff#the-handoff-object). On a call
+`data.handoff`, the [handoff object](/v2/handoff#the-handoff-object). Transfer
+events carry `data.transfer`, the transfer as
+`GET /v2/calls/{id}/transfers/{transfer_id}` returns it. On a call
 that had a takeover, `call.completed` and `call.processing.completed` carry
 `data.call.handoffs`, `data.call.segments` and the split `cost`. See
 [on the call](/v2/handoff#on-the-call).

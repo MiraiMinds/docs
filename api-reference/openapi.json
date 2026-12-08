@@ -86,6 +86,10 @@
       "description": "A person from your team takes over a live call. When they join, the agent introduces them to the caller in one short line (or the caller hears your `announce` line, if you send one) and stops speaking; the person talks to the caller, and when the person hangs up the call ends (`ended_reason: transferred`). If nobody joins, the caller carries on with the agent.\n\nTwo ways to bring the person in, picked with `connect.type`:\n\n* `dial_in` (the default): the person dials the call's own number (`connect.dial`) from the handoff number before `expires_at`. Made for an owner who taps *take over* in your app and calls in.\n* `dial_out`: Mirai rings the number in `connect.to` from the call's own number (`connect.from`, the caller ID they see) and joins them when they pick up. Made for bringing a colleague in. Only when you send it.\n\nWorks on phone calls on your own numbers (rented from Mirai, from your own telco account, a SIP trunk or a managed carrier) and on web calls (browser, test links). A web call has no number to dial in to, so the person is always rung (`dial_out`, the default there; `dial_in` is `400 unsupported_connect`), from the agent's `calls_from` number, else a Mirai number. Not on the Mirai shared line, WhatsApp or realtime sessions (`400 unsupported_channel`). On a sub-workspace's call, only the parent's key with the `Mirai-Workspace` header may use these routes (`403 parent_account_required`).\n\nThe agent can start the same `dial_out` takeover itself with the `transfer_call` tool (see Tools): the handoff then has `initiator: agent`."
     },
     {
+      "name": "Transfer with SIP REFER",
+      "description": "On a call on your own SIP trunk, hand the caller back to your carrier with a SIP REFER. Your carrier connects the caller to another number or SIP address and the agent leaves the call. Billing, recording and transcription stop at that moment, and the call ends `completed` with `ended_reason: referred`.\n\nTurn transfers on for the trunk first: `sip.transfer.sip_refer: true` on the trunk's connection (see Telephony), and turn on REFER (call transfer) at your carrier. Only on your own SIP trunk: on a Mirai number, a managed carrier line, your own Plivo account or the shared line use *Human takeover* instead.\n\nIf the transfer does not go through, the caller stays with the agent, the agent is told, and the transfer says why in `message`. Webhooks `call.transfer.started`, `call.transfer.succeeded` and `call.transfer.failed` follow each one.\n\nThe agent can transfer by itself with the `transfer_call` tool and `method: sip_refer` (see Tools): it says one short line first, and the transfer has `initiator: agent`."
+    },
+    {
       "name": "WhatsApp numbers",
       "description": "Let an agent answer WhatsApp voice calls on your WhatsApp Business number. Whether WhatsApp calling is open for your workspace depends on how it was set up with us: where it isn't, these answer `503 whatsapp_unavailable` and change nothing."
     },
@@ -6857,6 +6861,309 @@
         }
       }
     },
+    "/v2/calls/{call_id}/transfer": {
+      "post": {
+        "operationId": "create_call_transfer",
+        "summary": "Transfer a call",
+        "description": "Asks your carrier to move the caller to `to`: an E.164 number such as `+919812345678`, or a SIP address such as `sip:sales@pbx.example.com`. A number is sent in your trunk's number format and dial prefix, at the trunk's SIP address (or its `transfer.refer_host`). A SIP address is sent as you wrote it.\n\n**202** means the REFER is on its way (`state: referring`). Read the transfer, or wait for its webhook: `accepted` when your carrier takes it, then `succeeded` (the call has left Mirai) or `failed` with `reason`, `sip_status` and a plain `message`. One transfer at a time per call (`409 transfer_in_progress`), up to 5 per call, and not while a takeover is under way.\n\nSend an Idempotency-Key: a repeat returns the same transfer and sends nothing new.",
+        "tags": [
+          "Transfer with SIP REFER"
+        ],
+        "parameters": [
+          {
+            "name": "call_id",
+            "in": "path",
+            "required": true,
+            "description": "The call's id (`call_…`), from the `202` that created it.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "call_01K2M4RB8CDEFGHJKMNPQRST"
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "description": "Up to 255 characters. The same key within 24 hours replays the first answer and creates nothing new. Build it from your own record, such as `order-8842-reminder-1`.",
+            "schema": {
+              "maxLength": 255,
+              "type": "string"
+            },
+            "example": "order-8842-reminder-1"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "to": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "to"
+                ],
+                "type": "object"
+              },
+              "examples": {
+                "Transfer a call": {
+                  "summary": "Transfer a call",
+                  "value": {
+                    "to": "+919812345678"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Asking your carrier",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "Asking your carrier": {
+                    "summary": "202 — asking your carrier",
+                    "value": {
+                      "id": "xfr_01K2M7B2C4D6E8F0G2H4J6K8M0",
+                      "object": "transfer",
+                      "call_id": "call_01K2M4RB8CDEFGHJKMNPQRST",
+                      "method": "sip_refer",
+                      "to": "+919812345678",
+                      "initiator": "api",
+                      "state": "referring",
+                      "message": "Asking your carrier to transfer the caller.",
+                      "created_at": "2026-12-08T10:08:00Z"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Not on your own SIP trunk",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "Not on your own SIP trunk": {
+                    "summary": "400 — not on your own SIP trunk",
+                    "value": {
+                      "error": {
+                        "code": "transfer_unsupported",
+                        "message": "transfers with SIP REFER work on calls on your own SIP trunk. On a Mirai number, a managed carrier line or a web call use POST /v2/calls/{id}/handoffs to bring a person in"
+                      }
+                    }
+                  },
+                  "Transfers are off on the trunk": {
+                    "summary": "400 — transfers are off on the trunk",
+                    "value": {
+                      "error": {
+                        "code": "transfer_not_enabled",
+                        "message": "turn on \"Transfer calls with SIP REFER\" for this SIP trunk first (sip.transfer.sip_refer: true on PATCH /v2/telephony/connections/{id}, or Numbers in the console). Your carrier must accept REFER on the trunk"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "One is already under way",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "One is already under way": {
+                    "summary": "409 — one is already under way",
+                    "value": {
+                      "error": {
+                        "code": "transfer_in_progress",
+                        "message": "a transfer is already under way on this call (xfr_01K2M7B2C4D6E8F0G2H4J6K8M0): wait for it to finish"
+                      }
+                    }
+                  },
+                  "Not live": {
+                    "summary": "409 — not live",
+                    "value": {
+                      "error": {
+                        "code": "call_not_active",
+                        "message": "call call_01K2M4RB8CDEFGHJKMNPQRST is not connected on your trunk right now"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v2/calls/{call_id}/transfers": {
+      "get": {
+        "operationId": "list_call_transfers",
+        "summary": "List a call's transfers",
+        "description": "Every SIP REFER transfer on the call, newest first.",
+        "tags": [
+          "Transfer with SIP REFER"
+        ],
+        "parameters": [
+          {
+            "name": "call_id",
+            "in": "path",
+            "required": true,
+            "description": "The call's id (`call_…`), from the `202` that created it.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "call_01K2M4RB8CDEFGHJKMNPQRST"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "One refused, then one that went through",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "One refused, then one that went through": {
+                    "summary": "200 — one refused, then one that went through",
+                    "value": {
+                      "object": "list",
+                      "data": [
+                        {
+                          "id": "xfr_01K2M7B2C4D6E8F0G2H4J6K8M0",
+                          "object": "transfer",
+                          "call_id": "call_01K2M4RB8CDEFGHJKMNPQRST",
+                          "method": "sip_refer",
+                          "to": "+919812345678",
+                          "initiator": "api",
+                          "state": "succeeded",
+                          "message": "Your carrier connected the caller to +919812345678. The agent left the call.",
+                          "created_at": "2026-12-08T10:08:00Z",
+                          "accepted_at": "2026-12-08T10:08:00Z",
+                          "ended_at": "2026-12-08T10:08:03Z"
+                        },
+                        {
+                          "id": "xfr_01K2M7B2C4D6E8F0G2H4J6K8M0",
+                          "object": "transfer",
+                          "call_id": "call_01K2M4RB8CDEFGHJKMNPQRST",
+                          "method": "sip_refer",
+                          "to": "+919812345678",
+                          "initiator": "api",
+                          "state": "failed",
+                          "message": "Your carrier does not accept transfers on this trunk (405). Turn on REFER (call transfer) for the trunk at your carrier. The caller is still with the agent.",
+                          "created_at": "2026-12-08T10:08:00Z",
+                          "reason": "refused",
+                          "sip_status": 405,
+                          "ended_at": "2026-12-08T10:08:00Z"
+                        }
+                      ],
+                      "has_more": false,
+                      "next_cursor": null
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v2/calls/{call_id}/transfers/{transfer_id}": {
+      "get": {
+        "operationId": "get_call_transfer",
+        "summary": "Get a transfer",
+        "description": "One transfer: where it went (`to`), who asked (`api` or `agent`), its `state`, and for a failed one `reason`, `sip_status` and a plain `message`.",
+        "tags": [
+          "Transfer with SIP REFER"
+        ],
+        "parameters": [
+          {
+            "name": "call_id",
+            "in": "path",
+            "required": true,
+            "description": "The call's id (`call_…`), from the `202` that created it.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "call_01K2M4RB8CDEFGHJKMNPQRST"
+          },
+          {
+            "name": "transfer_id",
+            "in": "path",
+            "required": true,
+            "description": "",
+            "schema": {
+              "type": "string"
+            },
+            "example": "xfr_01K2M7B2C4D6E8F0G2H4J6K8M0"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Went through",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "Went through": {
+                    "summary": "200 — went through",
+                    "value": {
+                      "id": "xfr_01K2M7B2C4D6E8F0G2H4J6K8M0",
+                      "object": "transfer",
+                      "call_id": "call_01K2M4RB8CDEFGHJKMNPQRST",
+                      "method": "sip_refer",
+                      "to": "+919812345678",
+                      "initiator": "api",
+                      "state": "succeeded",
+                      "message": "Your carrier connected the caller to +919812345678. The agent left the call.",
+                      "created_at": "2026-12-08T10:08:00Z",
+                      "accepted_at": "2026-12-08T10:08:00Z",
+                      "ended_at": "2026-12-08T10:08:03Z"
+                    }
+                  },
+                  "Your carrier refused it": {
+                    "summary": "200 — your carrier refused it",
+                    "value": {
+                      "id": "xfr_01K2M7B2C4D6E8F0G2H4J6K8M0",
+                      "object": "transfer",
+                      "call_id": "call_01K2M4RB8CDEFGHJKMNPQRST",
+                      "method": "sip_refer",
+                      "to": "+919812345678",
+                      "initiator": "api",
+                      "state": "failed",
+                      "message": "Your carrier does not accept transfers on this trunk (405). Turn on REFER (call transfer) for the trunk at your carrier. The caller is still with the agent.",
+                      "created_at": "2026-12-08T10:08:00Z",
+                      "reason": "refused",
+                      "sip_status": 405,
+                      "ended_at": "2026-12-08T10:08:00Z"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such transfer",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "No such transfer": {
+                    "summary": "404 — no such transfer",
+                    "value": {
+                      "error": {
+                        "code": "not_found",
+                        "message": "no transfer xfr_01K2M7B2C4D6E8F0G2H4J6K8M0 on call call_01K2M4RB8CDEFGHJKMNPQRST"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v2/calls/{call_id}/reports": {
       "post": {
         "operationId": "create_call_report",
@@ -12428,6 +12735,9 @@
                       "call.handoff.started",
                       "call.handoff.failed",
                       "call.handoff.ended",
+                      "call.transfer.started",
+                      "call.transfer.succeeded",
+                      "call.transfer.failed",
                       "call.recording.ready",
                       "call.analysis.completed",
                       "call.analysis.failed",
@@ -12644,6 +12954,9 @@
                         "call.handoff.started",
                         "call.handoff.failed",
                         "call.handoff.ended",
+                        "call.transfer.started",
+                        "call.transfer.succeeded",
+                        "call.transfer.failed",
                         "call.recording.ready",
                         "call.analysis.completed",
                         "call.analysis.failed",
@@ -12680,7 +12993,7 @@
                       ],
                       "type": "string"
                     },
-                    "maxItems": 43,
+                    "maxItems": 46,
                     "minItems": 1,
                     "type": "array",
                     "uniqueItems": true
@@ -13304,6 +13617,9 @@
                         "call.handoff.started",
                         "call.handoff.failed",
                         "call.handoff.ended",
+                        "call.transfer.started",
+                        "call.transfer.succeeded",
+                        "call.transfer.failed",
                         "call.recording.ready",
                         "call.analysis.completed",
                         "call.analysis.failed",
@@ -13340,7 +13656,7 @@
                       ],
                       "type": "string"
                     },
-                    "maxItems": 43,
+                    "maxItems": 46,
                     "minItems": 1,
                     "type": "array",
                     "uniqueItems": true
@@ -23943,6 +24259,23 @@
                         "description": "Also send the calling number as P-Asserted-Identity.",
                         "type": "boolean"
                       },
+                      "transfer": {
+                        "additionalProperties": false,
+                        "description": "Transfers with SIP REFER (POST /v2/calls/{id}/transfer, and the agent's transfer_call with method sip_refer). Off unless turned on; your carrier must accept REFER on the trunk.",
+                        "properties": {
+                          "refer_host": {
+                            "description": "The address a transfer to a phone number is sent to (Refer-To sip:{number}@{refer_host}): a DNS name or public IPv4 address with an optional :port. Empty means the trunk's host and port. Some carriers need their trunk domain here.",
+                            "maxLength": 259,
+                            "type": "string"
+                          },
+                          "sip_refer": {
+                            "default": false,
+                            "description": "Let calls on this trunk be transferred with SIP REFER.",
+                            "type": "boolean"
+                          }
+                        },
+                        "type": "object"
+                      },
                       "transport": {
                         "default": "udp",
                         "enum": [
@@ -24153,6 +24486,9 @@
                               "203.0.113.10/32",
                               "198.51.100.0/28"
                             ],
+                            "transfer": {
+                              "sip_refer": false
+                            },
                             "has_password": true,
                             "blocked_sources": [],
                             "activity": {
@@ -24236,6 +24572,9 @@
                           "203.0.113.10/32",
                           "198.51.100.0/28"
                         ],
+                        "transfer": {
+                          "sip_refer": false
+                        },
                         "has_password": true,
                         "blocked_sources": [],
                         "activity": {
@@ -24269,6 +24608,9 @@
                           "203.0.113.10/32",
                           "198.51.100.0/28"
                         ],
+                        "transfer": {
+                          "sip_refer": false
+                        },
                         "has_password": true,
                         "blocked_sources": [
                           {
@@ -24407,6 +24749,23 @@
                         "description": "Also send the calling number as P-Asserted-Identity.",
                         "type": "boolean"
                       },
+                      "transfer": {
+                        "additionalProperties": false,
+                        "description": "Transfers with SIP REFER (POST /v2/calls/{id}/transfer, and the agent's transfer_call with method sip_refer). Off unless turned on; your carrier must accept REFER on the trunk.",
+                        "properties": {
+                          "refer_host": {
+                            "description": "The address a transfer to a phone number is sent to (Refer-To sip:{number}@{refer_host}): a DNS name or public IPv4 address with an optional :port. Empty means the trunk's host and port. Some carriers need their trunk domain here.",
+                            "maxLength": 259,
+                            "type": "string"
+                          },
+                          "sip_refer": {
+                            "default": false,
+                            "description": "Let calls on this trunk be transferred with SIP REFER.",
+                            "type": "boolean"
+                          }
+                        },
+                        "type": "object"
+                      },
                       "transport": {
                         "default": "udp",
                         "enum": [
@@ -24504,6 +24863,9 @@
                           "203.0.113.10/32",
                           "203.0.113.11/32"
                         ],
+                        "transfer": {
+                          "sip_refer": false
+                        },
                         "has_password": true,
                         "blocked_sources": [],
                         "activity": {
@@ -32515,6 +32877,70 @@
               "failed"
             ],
             "type": "string"
+          },
+          "transfers": {
+            "description": "Every SIP REFER transfer started on the call (POST /v2/calls/{id}/transfer, or the agent's transfer_call with method sip_refer), oldest first. Present only when there was one.",
+            "items": {
+              "properties": {
+                "created_at": {
+                  "format": "date-time",
+                  "type": "string"
+                },
+                "ended_at": {
+                  "format": "date-time",
+                  "type": "string"
+                },
+                "id": {
+                  "type": "string"
+                },
+                "message": {
+                  "description": "The transfer's state in plain words; for a failed one, why and what to change.",
+                  "type": "string"
+                },
+                "method": {
+                  "enum": [
+                    "sip_refer"
+                  ],
+                  "type": "string"
+                },
+                "reason": {
+                  "enum": [
+                    "refused",
+                    "carrier_failed",
+                    "timeout",
+                    "no_response",
+                    "caller_left",
+                    "call_ended",
+                    "unavailable"
+                  ],
+                  "type": "string"
+                },
+                "sip_status": {
+                  "type": "integer"
+                },
+                "state": {
+                  "enum": [
+                    "referring",
+                    "accepted",
+                    "succeeded",
+                    "failed"
+                  ],
+                  "type": "string"
+                },
+                "to": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "id",
+                "method",
+                "to",
+                "state",
+                "created_at"
+              ],
+              "type": "object"
+            },
+            "type": "array"
           },
           "updated_at": {
             "description": "When anything GET /v2/calls/{id} returns for the call last changed (RFC 3339, UTC, milliseconds): its end and status, transcript, analysis, post-call processing, recording, flow outcome or a takeover. GET /v2/calls?updated_from= lists calls by it, oldest change first. The live status between queued and the end (dialing, in_progress) does not move it. A call last changed before it existed (November 2026) carries the latest time its record holds. Present on GET and list.",

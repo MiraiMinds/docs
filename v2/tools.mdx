@@ -909,7 +909,7 @@ tool arguments. Builtins currently include:
 | `end_call` | `on_call` | End the conversation. |
 | `schedule_callback` | `on_call`, `post_call` | Arrange a later call. |
 | `webhook` | `post_call` | Send the finished call and analysis to an additional HTTPS URL supplied in `builtin.url`, with optional `builtin.headers`. |
-| `transfer_call` | `on_call` | Pass the caller to a person on your team: we ring `builtin.to` (or the agent's handoff number) for `builtin.ring_secs` and join them to the call. See [Human takeover](/v2/handoff#let-the-agent-hand-over-transfer_call). |
+| `transfer_call` | `on_call` | Pass the caller to a person on your team: we ring `builtin.to` (or the agent's handoff number) for `builtin.ring_secs` and join them to the call. See [Human takeover](/v2/handoff#let-the-agent-hand-over-transfer_call). On your own SIP trunk, `builtin.method: sip_refer` has your carrier move the caller to `builtin.to` with [SIP REFER](/v2/sip-trunk#transfer-calls-with-sip-refer) instead, and `builtin.if_refer_fails` says what happens if it can't. |
 
 An explicit `end_call` tool can use `builtin.enabled`, `builtin.message`, and
 `builtin.confirm` to override the agent's [ending settings](/v2/agents#ending-a-call).

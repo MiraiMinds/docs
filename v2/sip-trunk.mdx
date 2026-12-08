@@ -36,12 +36,11 @@ under **Calls come from** for a campaign or an agent.
 | How your carrier knows us | By our IP address. On calls we send, also by a username and password if your carrier asks for one. |
 | Numbers | Indian numbers (+91 and 10 digits), and calls to Indian numbers |
 | Passing a call to a person | Yes, with a [live human takeover](/v2/handoff): we ring your team member from the trunk number and join them to the caller. The agent can start it with the [`transfer_call` tool](/v2/handoff#let-the-agent-hand-over-transfer_call). |
+| Transferring a call to your carrier | Yes, with [SIP REFER](#transfer-calls-with-sip-refer) (blind transfer), once you turn it on for the trunk: your carrier connects the caller to another number or SIP address, and the agent leaves the call. |
 
 Not supported yet: encrypted calls (TLS and SRTP), registering with your
 carrier (SIP REGISTER), keypad tones (DTMF relay), and numbers outside India.
 If your carrier insists on one of these, the trunk won't work with Mirai yet.
-Handing a call back to your carrier with SIP REFER isn't supported yet either;
-use a takeover to pass the caller to a person.
 
 ## Step 1: Connect the trunk
 
@@ -139,6 +138,165 @@ Test before you print the number anywhere or start a real campaign on it.
 Calls on your own trunk carry no Mirai line charge. Your carrier bills you for
 the numbers and the minutes. Your agents' minutes are billed at your plan's
 rate, the same as any other call. See [Billing & tiers](/general/tiers).
+
+## Transfer calls with SIP REFER
+
+On a call on your trunk, your agent or your backend can hand the caller back to
+your carrier with a SIP REFER. Your carrier connects the caller to another
+number or SIP address, and the agent leaves the call. This is a blind transfer:
+we don't wait to hear who answers.
+
+| | |
+| :--- | :--- |
+| Who starts it | The agent, with the [`transfer_call` tool](#let-the-agent-transfer) and `method: sip_refer`, or your backend with [`POST /v2/calls/{id}/transfer`](#transfer-from-your-backend) |
+| Where the caller goes | An E.164 number, or a SIP address such as `sip:sales@pbx.example.com` |
+| Billing | The agent's minutes up to the transfer, at your plan's rate. Recording and transcription stop there too. Your carrier bills the transferred call. |
+| How the call ends | `completed`, with `ended_reason: "referred"` |
+| Where | Calls on your own SIP trunk, with transfers turned on for the trunk |
+
+### Turn it on
+
+1. Ask your carrier to allow REFER (call transfer) on the trunk.
+2. In **Phone numbers**, click **Edit** on the trunk's card, switch on
+   **Transfer calls with SIP REFER** and save. The card then says
+   **Transfers on**.
+3. If your carrier takes transfers at a different SIP address, fill in
+   **Transfer address**. Add `:port` if it isn't 5060.
+
+Through the API, send `"transfer": {"sip_refer": true}` in the trunk's `sip`.
+See [Change the trunk later](#4-change-the-trunk-later).
+
+### What we send your carrier
+
+We send the REFER on the live call, signed with the trunk's username and
+password if your carrier asks for them.
+
+- **A number** such as `+919812345678` is written the way your trunk writes
+  numbers, with its dial prefix, at your carrier's SIP address or the transfer
+  address. With 0 first and the prefix `45454`, that is
+  `Refer-To: <sip:4545409812345678@sip.carrier.example>`.
+- **A SIP address** such as `sip:sales@pbx.example.com` is sent as you wrote it.
+  It must have a user and a host, be up to 256 characters, and have no spaces,
+  headers or any of `<>"',?\`.
+- `Referred-By` is the call's own number on your trunk.
+
+Your carrier accepts the REFER (`202`) and then tells us how the new call went.
+When it says the caller is connected, or ends our side of the call, the
+transfer has gone through.
+
+### Transfer from your backend
+
+```bash
+curl --fail-with-body -sS -X POST "$VOICE_BASE_URL/v2/calls/$CALL_ID/transfer" \
+  -H "Authorization: Bearer $VOICE_API_KEY" \
+  -H "Idempotency-Key: $(uuidgen)" \
+  -H 'Content-Type: application/json' \
+  -d '{"to": "+919812345678"}'
+```
+
+```json title="202 Accepted"
+{
+  "id": "xfr_01K2M7B2C4D6E8F0G2H4J6K8M0",
+  "object": "transfer",
+  "call_id": "call_01K2M4RB8CDEFGHJKMNPQRST",
+  "method": "sip_refer",
+  "to": "+919812345678",
+  "initiator": "api",
+  "state": "referring",
+  "message": "Asking your carrier to transfer the caller.",
+  "created_at": "2026-12-08T10:08:00Z"
+}
+```
+
+`202` means the REFER is on its way. Read it back with
+`GET /v2/calls/{id}/transfers/{transfer_id}`, list a call's transfers with
+`GET /v2/calls/{id}/transfers`, or wait for its [webhook](#transfer-events).
+
+| `state` | Meaning |
+| :--- | :--- |
+| `referring` | We sent the REFER and are waiting for your carrier. |
+| `accepted` | Your carrier accepted it and is connecting the caller. |
+| `succeeded` | Your carrier connected the caller. The agent left and the call ended `referred`. |
+| `failed` | It didn't go through. `reason`, `sip_status` and `message` say why. Unless the caller hung up, they are still with the agent. |
+
+Send an `Idempotency-Key`: a retry with the same key returns the same transfer
+and sends nothing new. A call takes one transfer at a time, up to 5 in all.
+
+### Let the agent transfer
+
+Set `method` to `sip_refer` on the agent's `transfer_call` tool. When the
+caller agrees, the agent says one short line, such as "I'm transferring you
+now", and we send the REFER once that line has been heard.
+
+```json
+{
+  "tools": [
+    {
+      "name": "transfer_call",
+      "phase": "on_call",
+      "builtin": { "method": "sip_refer", "to": "+919812345678", "if_refer_fails": "stay" }
+    }
+  ]
+}
+```
+
+In Agent Studio, open **Tools**, choose **Transfer to a person**, set **How to
+transfer** to **Your carrier moves the caller** and fill in **Transfer to**.
+
+`if_refer_fails` says what happens when your carrier doesn't take the caller.
+With `stay`, the default, the agent is told and keeps helping the caller. With
+`takeover`, we [ring the number](/v2/handoff) and join that person to the call
+instead. `to` must then be an Indian number. On a call where a REFER isn't
+possible, for example a web call or a number that isn't on your trunk, the
+tool falls back to a takeover when `to` is an Indian number. See
+[`transfer_call`](/v2/handoff#let-the-agent-hand-over-transfer_call).
+
+### When a transfer doesn't go through
+
+The caller stays with the agent and the agent is told, so nobody is left in
+silence. The transfer's `message` says what happened in plain words.
+
+| `reason` | `sip_status` | What it means |
+| :--- | :--- | :--- |
+| `refused` | `405`, `420`, `501` | Your carrier doesn't accept REFER on this trunk. Ask them to turn on call transfer for it. |
+| `refused` | `403`, `603` | Your carrier refused this transfer. Check that the trunk may transfer to that number. |
+| `refused` | `488` | Your carrier couldn't use the address. Check the number or SIP address. |
+| `carrier_failed` | `486`, `600` | The number you transfer to was busy. |
+| `carrier_failed` | `408`, `480`, `487` | Nobody answered at the number you transfer to. |
+| `carrier_failed` | `404`, `484`, `485` | Your carrier couldn't find the number you transfer to. |
+| `timeout` | | Your carrier didn't finish in 30 seconds, or 90 seconds once the new call was ringing. |
+| `no_response` | | Your carrier didn't answer the REFER at all. |
+| `caller_left` | | The caller hung up before the transfer finished. |
+| `call_ended` | | The call ended before the transfer finished. |
+
+### Transfer events
+
+| Event | When |
+| :--- | :--- |
+| `call.transfer.started` | We sent the REFER. |
+| `call.transfer.succeeded` | Your carrier connected the caller. The call's `call.completed` follows with `ended_reason: "referred"`. |
+| `call.transfer.failed` | It didn't go through. `data.transfer.reason` and `message` say why. |
+
+Each event carries `data.transfer` and `data.call`. The call object also lists
+its transfers in `transfers`. See
+[webhook subscriptions](/v2/webhook-subscriptions#calls).
+
+### Errors
+
+| Status | `error.code` | When |
+| :--- | :--- | :--- |
+| `400` | `transfer_unsupported` | The call isn't on your own SIP trunk: a Mirai number, a managed carrier line, your own Plivo account or a web call. Use a [takeover](/v2/handoff) there. |
+| `400` | `transfer_not_enabled` | Transfers are off for this trunk. Turn them on first. |
+| `400` | `invalid_request` | `to` is missing, isn't an E.164 number or a valid SIP address, or is the call's own number or the caller's. |
+| `409` | `transfer_in_progress` | A transfer is already under way on this call. |
+| `409` | `handoff_in_progress` | A takeover is under way on this call. A takeover is refused while a transfer is under way, too. |
+| `409` | `transfer_limit_reached` | The call already had 5 transfers. |
+| `409` | `call_not_active` | The call isn't connected on your trunk right now. |
+| `409` | `conflict` | The `Idempotency-Key` was used for a transfer to another destination. |
+| `503` | `transfer_unavailable` | The transfer couldn't be started just now. The caller is still with the agent; retry with the same `Idempotency-Key`. |
+
+We don't accept a REFER from your carrier, and attended transfer (where someone
+speaks to the new party first) isn't supported.
 
 ## Carrier walkthroughs
 
@@ -285,6 +443,7 @@ CONNECTION_ID=$(jq -er '.id' <<< "$TRUNK")
 | `number_format` | no | `e164` (+919876543210), `e164_digits` (919876543210), `national` (09876543210) or `local` (9876543210). |
 | `dial_prefix` | no | Your carrier's tech prefix. Digits only, up to 12. `""` means none. |
 | `username`, `password` | no | Only if your carrier wants our calls to sign in. The password never comes back. |
+| `transfer` | no | `{"sip_refer": true}` turns on [transfers with SIP REFER](#transfer-calls-with-sip-refer). Off by default. `refer_host` (optional) is your carrier's address for transfers, with `:port` if it isn't 5060. |
 
 The answer is `201` with the trunk. Its `state` is `verified` at once, because
 nothing is checked with your carrier. Its `sip` holds the settings, with
@@ -317,6 +476,8 @@ To place a call from the number, send its id as `phone_number_id` on
 `PATCH /v2/telephony/connections/{id}` takes the trunk's current `version` and,
 in `sip`, only the fields that change. Leave `password` out to keep it, or send
 `null` to remove it. Send `"dial_prefix": ""` to remove the prefix.
+Send `"transfer": {"sip_refer": true}` to turn on transfers with SIP REFER, or
+`false` to turn them off.
 `"state": "disabled"` turns the trunk off. Changes apply from the next call.
 
 ```bash
