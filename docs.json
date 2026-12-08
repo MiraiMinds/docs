@@ -412,6 +412,14 @@
             ]
           },
           {
+            "group": "Transfer with SIP REFER",
+            "pages": [
+              "POST /v2/calls/{call_id}/transfer",
+              "GET /v2/calls/{call_id}/transfers",
+              "GET /v2/calls/{call_id}/transfers/{transfer_id}"
+            ]
+          },
+          {
             "group": "WhatsApp numbers",
             "pages": [
               "GET /v2/whatsapp/numbers",
