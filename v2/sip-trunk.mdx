@@ -248,7 +248,7 @@ With `stay`, the default, the agent is told and keeps helping the caller. With
 `takeover`, we [ring the number](/v2/handoff) and join that person to the call
 instead. `to` must then be an Indian number. On a call where a REFER isn't
 possible, for example a web call or a number that isn't on your trunk, the
-tool falls back to a takeover. See
+tool falls back to a takeover when `to` is an Indian number. See
 [`transfer_call`](/v2/handoff#let-the-agent-hand-over-transfer_call).
 
 ### When a transfer doesn't go through

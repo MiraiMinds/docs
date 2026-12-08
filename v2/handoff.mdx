@@ -218,7 +218,7 @@ arms. The handoff's `initiator` is `agent`.
 
 | Setting | Meaning |
 | :--- | :--- |
-| `builtin.method` | Optional. `takeover` (the default) rings a person and joins them to the call. `sip_refer` has your carrier move the caller with [SIP REFER](/v2/sip-trunk#transfer-calls-with-sip-refer), on a call on your own SIP trunk with transfers turned on. Anywhere else it falls back to a takeover. |
+| `builtin.method` | Optional. `takeover` (the default) rings a person and joins them to the call. `sip_refer` has your carrier move the caller with [SIP REFER](/v2/sip-trunk#transfer-calls-with-sip-refer), on a call on your own SIP trunk with transfers turned on. Anywhere else it falls back to a takeover, which needs `to` to be an Indian number (or empty, for the handoff number). |
 | `builtin.to` | Optional. The number to ring, `+91` and 10 digits. Leave it out to ring the agent's [handoff number](#set-the-handoff-number). With `sip_refer`, any E.164 number or a SIP address such as `sip:sales@pbx.example.com`. |
 | `builtin.if_refer_fails` | Optional, with `sip_refer` only. `stay` (the default): the agent keeps helping the caller. `takeover`: we ring `to` and join that person instead; `to` must then be an Indian number. |
 | `builtin.ring_secs` | Optional. How long we ring, 15 to 60 seconds. Default 45. |
