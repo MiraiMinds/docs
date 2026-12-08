@@ -1,7 +1,7 @@
 ---
 title: Campaigns in the console
 sidebarTitle: Campaigns in the console
-description: Call a whole list with one of your agents from the console. Pick the agent, set the calling hours, upload your list and press Start.
+description: Upload your list, pick the agent and the hours, and one press starts calling. Each campaign then opens on an Overview of who picked up, what they said and who needs you.
 ---
 
 <Note>
@@ -9,319 +9,338 @@ This guide follows the **Campaigns** page in the console. To run campaigns from
 your own code, use the [Campaigns API](/v2/campaigns).
 </Note>
 
-## Overview
-
-A campaign calls a list of people with one of your agents. You choose when it
-may call, upload the list and press **Start**. It works through the list inside
-your calling hours, tries again when nobody picks up, and shows you each result
-as it comes in. The example on this page is a round of
+A campaign calls a list of people with one of your agents, only inside the hours
+you allow. **New campaign** is one page: your list, the agent, the hours, then
+the cost and one button that starts calling. Every campaign opens on its
+**Overview**, which says what is happening now, who picked up, what they said
+and who needs you next. The example on this page is a round of
 [payment reminders](https://voice.miraiminds.co/use-cases/payment-reminders).
 
-<CardGroup cols={2}>
-  <Card title="Your own list" icon="file-csv">
-    Upload the export you already have. The console matches its columns to your
-    agent and shows you the rows it can't use before anything is created.
-  </Card>
-  <Card title="Calling hours" icon="clock">
-    Pick the first and last day and up to four calling windows a day. Nothing
-    is dialled outside them.
-  </Card>
-  <Card title="Retries and limits" icon="repeat">
-    Choose how many calls run at once, how often to retry, the longest a call
-    may run, how much the campaign may spend and after how many connected calls
-    it pauses.
-  </Card>
-  <Card title="Results as they happen" icon="list-check">
-    Watch the counts move, play any call, and download every result as a
-    spreadsheet.
-  </Card>
-</CardGroup>
+<Tip>
+The console has two short narrated guides to the same screens. On
+**Campaigns**, **How it works** plays "How to start a campaign". On any
+campaign, **How it works** plays "How to read a campaign".
+</Tip>
 
 ## Before you start
 
-- **Finish the agent first.** A campaign keeps the agent exactly as it is when
-  you create the campaign. Changes you make to the agent later don't reach it.
-- **Have your list ready** as a CSV file with a header row. An export from your
-  CRM or a spreadsheet is fine.
-- **Check your wallet.** You pay only for calls that are answered, by a person
-  or a voicemail. Each call holds its **Max call length** at your per-minute
-  rate before it dials, and gives back what it didn't use: a 10-minute call at
-  ₹5/min holds ₹50. The campaign runs only as many calls at once as your wallet
-  can hold, and pauses when it can't hold one, until you top up.
+- **Finish the agent first.** A campaign keeps the agent as it was when the
+  campaign was made. If you change the agent later, the campaign page says so
+  and offers **Use the latest version**.
+- **Give the agent results to record.** The Overview counts who said yes from
+  the agent's [post-call results](/v2/analysis). Without them you still get
+  recordings and summaries, but no count. The New campaign page warns you and
+  links to **Add results (2 min)**.
+- **Have your list ready.** An Excel file (.xlsx or .xls), a CSV, or rows you
+  can copy from Excel or Google Sheets. The first row names the columns.
+- **Check your wallet.** You pay only for calls that are answered. While a call
+  runs it holds its longest length at your per-minute rate, and gives back what
+  it didn't use. The page shows whether your wallet covers the list before you
+  start.
 
-## 1. Open Campaigns
+## Open Campaigns
 
-In the console, open **Campaigns** in the sidebar. Your campaigns are listed
-newest first, with a badge on any that are dialling, paused or still a draft.
-**How it works** plays a three-minute guide to this page.
+Open **Campaigns** in the sidebar. Each campaign shows how far it has got, with
+a badge on any that is calling, paused or still a draft. Press **New campaign**.
 
-Press **New campaign**.
+![The Campaigns page: four campaigns, one calling, one paused and one draft, with the Docs, How it works and New campaign buttons at the top right](/images/campaign-integration/campaigns-page.png)
 
-![The Campaigns page: four campaigns in a list, one dialling and one paused, with the How it works, Do-not-call list and New campaign buttons at the top right](/images/campaign-integration/campaign-list.png)
+## Start a campaign
 
-## 2. Name it and pick the agent
+New campaign asks three things in order. The **Cost and time** card on the
+right follows every change, and one press starts calling.
 
-- **Name**: something you'll recognise later, like "EMI reminders · October".
-- **Agent**: the agent that speaks on every call.
-- **Calls come from**: the number people see when their phone rings. Pick one
-  of your own numbers or pools (you add them under **Phone numbers**). If you
-  leave it alone, the campaign uses the agent's own number, then your default
-  pool, then your own number. The Mirai shared line is offered only while your
-  workspace has no number of its own. The line under the picker tells you which
-  one the campaign will use.
-- **Timezone**: the dates and calling hours are read in this timezone.
+### Step 1: Who should we call?
 
-There is nothing to choose under **Rate**. The campaign is charged at your
-workspace's rate, the same as your other calls.
+Drop your file on the page, or press **Choose file**. To paste instead, press
+**Paste rows** and paste from Excel or Google Sheets. If your Excel file has
+more than one sheet, pick the one to call.
 
-![The top of the New campaign form: Name, Agent, Calls come from set to the Mirai shared line, Timezone set to Asia/Kolkata, and the Rate line](/images/campaign-integration/new-campaign-basics.png)
+Before you add a list, the page names the columns your agent uses.
+**Download a template** gives you a file with those columns to fill in.
 
-## 3. Choose when to call
+The page reads your list straight away, before anything is saved:
 
-Set the **First day** and the **Last day**. Then set the **Calling hours**. You
-start with one window. Press **Add a window** for another, up to four a day.
+- It counts the people: "300 rows in your file → 293 people to call". A number
+  that appears twice is called once. A number that is too short is listed with
+  its row, so you can find it in your file.
+- It finds the column with the phone numbers. Press **change** to pick another.
+  A 10-digit number gets +91 in front.
+- It says what each other column is for: "the agent says it", "the agent knows
+  it" (the agent gets the value but its first line doesn't use it), or "kept in
+  your results, not spoken". Kept columns come back in your download and in
+  each result sent to your system, and the agent never hears them. Press
+  **change** beside a column to use it another way, keep it as well as give it
+  to the agent, or leave it out.
+- It finds people who already answered one of your earlier campaigns, like "62
+  of these already answered in Payment reminders · November". Press **Skip
+  them** to leave them out.
 
-Nothing is dialled outside these windows. If you start the campaign at night,
-it waits for the next window. A retry that falls due outside the hours waits
-too.
+![Step 1 with an Excel file in: 300 rows in your file make 293 people to call, 4 repeated and 3 numbers too short, the Mobile column read as the phone number, what Name, Amount due, Due date, Loan ID and Branch are each used for, and 62 people who already answered in the November campaign with a Skip them button](/images/campaign-integration/new-campaign-who.png)
 
-![When to call: first and last day, and two calling windows, 10:00 AM to 1:00 PM and 4:00 PM to 7:00 PM](/images/campaign-integration/when-to-call.png)
+### Step 2: Who calls them, and what will they say?
 
-## 4. Set the pace, retries and limits
+Pick the **Agent**. The one you opened last is already picked.
 
-- **Calls at once** is how many conversations run at the same time, from 1 to
-  50. When one ends, the next person on the list is called. Under the field the
-  form works out the pace for you: at 5 at once, about 450 attempts an hour. If
-  you call from your own number, it also tells you when that is more than one
-  number should carry, because a busy number is more likely to be marked as
-  spam.
-- **Retries** and **Retry after (minutes)** decide what happens when nobody
-  answers, the line is busy or the call fails. The campaign tries again after
-  that gap, inside your calling hours. A call answered by a person or a
-  voicemail is never retried.
-- **Skip numbers already reached in an earlier campaign** leaves out anyone who
-  answered, in person or by voicemail, in any of your earlier campaigns.
-  Numbers that only rang out are still called.
-- **Max call length (seconds)** ends a call that runs too long. Leave it empty
-  to use the agent's own limit.
-- **Budget (₹)** caps what this campaign can spend. When it is reached, the
-  campaign pauses. Leave it empty for no cap.
-- **Pause after** is a number of connected calls. Once that many people have
-  answered and talked, the campaign pauses itself, and you press **Resume**
-  for the next batch. Voicemails don't count. Near the number it calls only as
-  many people as it still needs, so it stops right on it, and calls already in
-  progress finish. Leave it empty for no limit. You can add, change or clear it
-  at any time, even while the campaign is dialling.
-- **Webhook URL** is optional. Add an `https://` address and we send each
-  call's events there. Every call ends with one event that carries the
-  transcript, the result and the contact's extra info, so your system doesn't
-  have to fetch anything. See [webhooks](/v2/campaigns#webhooks).
-- **Words to catch** is optional too. Add the names your contacts may say that
-  are easy to mishear, like a product, an offer or a city: type one and press
-  Enter. Calls in this campaign listen out for them, along with the agent's
-  own. Up to 100, each up to five words. You can change them while the campaign
-  is dialling, and the next call uses the new list. See
-  [Words to catch](/v2/keyterms).
+Under it is the first thing the agent will say to row 1 of your file, with that
+row's values filled in. Use the arrows to read it for other rows. A highlighted
+blank means that row has no value for it.
 
-![Pacing and retries: 5 calls at once with the pace line, 2 retries 60 minutes apart, the Skip numbers box ticked, a 300-second max call length, a ₹5,000 budget and a webhook URL](/images/campaign-integration/pacing-and-retries.png)
+If the agent needs something your list has no column for, the page asks you
+right there. Type one value for everyone, or take it from one of your columns.
+You can start once it's answered.
 
-## 5. Add your contacts
+To hear a call before anyone else does, type your own mobile number and press
+**Call my phone as if I am Asha** (the name comes from row 1). The agent calls
+you with that row's details. The person in row 1 is never called, and the test
+is charged like any call.
 
-### Download the template
+![Step 2: the Payment reminders agent, what Anjali will say first to Asha Patel in row 1 with her name, the lender, ₹4180 and 12 Dec filled in, the question about the lender answered with Sunrise Finance for everyone, and the Call my phone as if I am Asha button](/images/campaign-integration/new-campaign-what.png)
 
-Under the upload, the form lists the columns your agent reads, each marked
-**Required** or **Optional**. Click **Download template** for a CSV with those
-columns and a second row that explains each one. You can leave that row in when
-you upload; it is skipped.
+### Step 3: When may we call?
 
-![The Contacts section: the file upload, and the EMI reminders agent's columns, phone, customer_name and emi_due required and due_date optional, with the Download template button](/images/campaign-integration/contacts-template.png)
+- **Start now**, or **Start later** on a day and time you pick.
+- **Calling hours**, in India time. Pick one of the presets or set your own,
+  up to four windows a day with **Add another window**. By TRAI rules we call
+  only between 9 am and 9 pm, so the hours can't go outside that. Sundays are
+  called too.
+- **Last day to keep trying.** Most lists finish the same day. Anyone still
+  waiting after the last day is shown to you, so you can call them again.
 
-### Fill in your contacts
+![Step 3: Start now, calling hours 10:00 am to 7:00 pm with four presets, the TRAI line about 9 am to 9 pm, and the last day to keep trying set to 15 Dec](/images/campaign-integration/new-campaign-when.png)
 
-One row per person, with the header row on top. Fill every required column.
-The phone number can be in any column, and a ten-digit Indian mobile number gets
-`+91` added for you. If you use Excel, format the phone column as Text before
-you type the numbers, so Excel doesn't change them.
+### Step 4: Check the cost and time, then start
 
-### Upload the file, or the one you already have
+The **Cost and time** card shows:
 
-Press **Choose File** and pick your file. You can also paste the rows into the
-box under it.
+- the cost as a range, and how it got there: about how many people will pick
+  up, and how long they usually talk;
+- when the first calls should be done, and when the last tries end;
+- whether your wallet covers the whole list. If it doesn't, the card says how
+  much to add and gives you a button for it. Without the top-up, calling pauses
+  when the money runs out;
+- your rate, and what the estimate is based on: this agent's earlier campaign
+  calls, or a first guess when there are none.
 
-As soon as a list is in, the form opens a second pane for it. Your settings stay
-on the left. On the right you see the list, its columns and its first rows, each
-side scrolling on its own. In a narrow window the form stays one column.
+Press **Start calling 293 people**. That one press saves the campaign and starts
+calling inside your hours. If the hours haven't opened yet, the button says
+when it starts, for example "Start calling 293 people at 10:00 am tomorrow".
+You can pause at any time. **Save as draft** keeps it without calling anyone.
 
-![The New campaign form with a list in: the settings on the left, and on the right the pasted list, the summary line, the Columns list and the Where extra info goes card](/images/campaign-integration/contacts-two-panes.png)
-
-### Match your columns
-
-You don't have to start from the template. Upload your own export and check
-**Columns**. Each column of your file shows what it is used as and where it
-goes:
-
-| Used as | Goes to | What happens to it |
-| :--- | :--- | :--- |
-| **Phone number** | The number we call | The number dialled. One column. |
-| One of the agent's variables, like **customer_name** | `Agent · {{customer_name}}` | The agent gets it on the call, in that `{{variable}}` of its prompt. |
-| **Extra info** | `Webhooks · metadata.branch` | Kept with the contact and sent back to you with every call. The agent never sees it. |
-| **Both** | `Agent · {{loan_id}}` and `Webhooks · metadata.loan_id` | The agent gets it, and it comes back to you too. Use it for a value the agent says and your system matches on, like a loan number. |
-| **Leave out** | Not sent | Ignored. |
-
-We match the columns for you (a "Name" column for `customer_name`, for example),
-and you can change any match. Your changes are remembered for that agent in this
-browser, so next month's export from the same system is matched for you.
-
-![Columns: Mobile is the phone number, Name fills customer_name, EMI Due fills emi_due, Loan ID is Both (the agent's loan_id and metadata.loan_id), and Branch is extra info that goes to metadata.branch](/images/campaign-integration/contacts-columns.png)
-
-If the agent's prompt never mentions a column, the form tells you, and
-**Make it extra info** moves it there in one click. This is common with a CRM
-`external_id`: the agent has no use for it, and as a variable it would never
-reach your webhooks.
-
-![Columns for an agent that only says name: external_id goes to the agent as a variable, and a line under it says the agent doesn't mention it, with a Make it extra info button](/images/campaign-integration/contacts-unused-column.png)
-
-### Where extra info goes
-
-Extra info never reaches the agent. It comes back to you in three places:
-
-- **Your webhooks.** Every event about the call carries it in
-  `data.call.metadata`, along with `data.call.campaign_id` and
-  `data.call.contact_id`. It goes to the campaign's **Webhook URL**, or to a
-  destination you subscribe on the **Webhooks** page.
-- **The campaign's contacts.** It shows under each name on the **Contacts** tab.
-- **Download CSV.** Your own columns, extra info included.
-
-The **Where extra info goes** card on the form names your extra-info columns and
-says whether this campaign has a webhook URL yet. It also shows what your system
-will receive, with your first row in it:
-
-![Where extra info goes: Branch isn't given to the agent and Loan ID is kept for both, with a webhook body whose data.call.metadata holds loan_id LN-20417 and branch Pune](/images/campaign-integration/contacts-extra-info.png)
-
-A few rules:
-
-- Up to 16 columns can be extra info. A column set to **Both** counts too.
-- A value can be up to 256 characters. A longer one is cut, and the preview
-  says so.
-- The key is your header in lower case, with spaces turned into `_`: "Lead
-  Source" arrives as `lead_source`.
-
-To send the same thing through the API, see
-[Your own fields](/v2/campaigns#your-own-fields-metadata).
-
-### Check the preview
-
-The summary line says how many numbers are ready, how many duplicates were
-removed and how many rows can't be used. Under it, your first rows are shown as
-a table, each column headed by what it became: **Agent**, **Extra info**,
-**Agent + extra info** or **Dialled**. Every row that can't be used is listed
-with its line number and the reason. Those rows are left out and the rest go
-ahead. All of this happens before anything is created.
-
-![The preview: all 6 rows ready, with Phone, customer_name and emi_due for the agent, loan_id for the agent and as extra info, and branch as extra info, and 2 rows that can't be dialled with their reasons](/images/campaign-integration/contacts-preview.png)
-
-## 6. Create it, then start it
-
-Press **Create campaign**. The campaign is saved as a draft and its page opens.
-Nothing is dialled yet, so you can check it first.
-
-![The new campaign as a draft: 6 contacts, all waiting, with the Duplicate, Archive and Start buttons](/images/campaign-integration/campaign-draft.png)
-
-When you're ready, press **Start**. The campaign dials only inside your calling
-hours. If your wallet covers only part of the list, the page tells you how many
-contacts it can pay for. The rest wait as pending, and they are called once you
-top up.
+![The Cost and time card: 293 people to call, about ₹330 to ₹1,800, first calls done by about 12:45 pm and last tries by about 2:45 pm, a ₹5,000 wallet that is enough for all 293, the rate, and the Start calling 293 people button with Save as draft under it](/images/campaign-integration/new-campaign-start.png)
 
 <Tip>
-Start with ten or twenty people. Listen to the first calls, then raise the pace.
+Start with a small list, listen to the first calls, then send the rest.
 </Tip>
 
-## While it runs
+### Other settings you can leave as they are
 
-![A running campaign: 6 contacts, 1 connected, 1 not reached, 4 waiting and ₹11.08 spent, with each contact's status, tries, last call and result](/images/campaign-integration/campaign-running.png)
+Under the three steps are the settings that already have a working default.
 
-The numbers at the top count who was connected, who wasn't reached and who is
-still waiting, and what the campaign has spent so far. The bar under them splits
-the list by status.
+| Setting | What it does |
+| :--- | :--- |
+| **How fast** | How many calls run at the same time, from 1 to 50. The line under it says how long the first round of calls takes. |
+| **If they don't pick up** | How many more tries, from 0 to 5, and how far apart. A busy line or no answer is tried again. Someone who picked up is not. |
+| **Don't spend more than** | A spending limit in rupees. Calling pauses when the campaign reaches it. |
+| **Pause after** | A number of people who answer. Calling pauses there so you can check the results, and **Resume** counts the next batch. |
+| **Don't call people who already answered in an earlier campaign** | The same as **Skip them** in step 1. People who never picked up are still called. |
+| **Number people will see** | One of your own numbers or pools, or the shared line. With a number of your own, people see the same number every time. See [phone numbers](/v2/phone-numbers). |
+| **Longest call** | A call that runs this long ends politely. Each call holds this much from your wallet while it runs. |
+| **Email updates** | One email to each address when calling starts, pauses or finishes. Teammates get them right away. Anyone else confirms once by email. |
+| **Send each result to my system** | An `https://` address for developers. We send each call's result there as it finishes. See [webhooks](/v2/campaigns#webhooks). |
+| **Words to catch** | Names people may say that are easy to mishear, like your product or a locality. See [Words to catch](/v2/keyterms). |
+| **Campaign name** | Only you see it. It starts as the agent's name and today's date. |
 
-The **Contacts** tab has one row per person: status, tries, the last call and
-its length, and the result your agent collected. Your extra info shows under
-the name. Press the play button on a row to hear the recording and read the
-transcript. A contact waiting for a retry shows when it will be tried again.
+![Other settings: 5 calls at a time, 2 more tries 1 hour apart, no spending limit, no pause, the box for people who already answered, the number people will see, longest call, email updates, the address for results, words to catch and the campaign name](/images/campaign-integration/new-campaign-other.png)
 
-You can search the list, filter it by status, or use **Filters** to find people
-by when they were last called, call length, result, tries, or any column from
-your upload. The **⋯** menu on a row lets you call that person again, add them
-to your do-not-call list, copy the number, or take someone who hasn't been
-called yet off the list.
+## Read a campaign
 
-- **Pause** lets calls in progress finish and starts no new ones. Press
-  **Resume** to carry on.
-- When your wallet covers fewer calls at once than **Calls at once**, the
-  campaign runs fewer, and the page says so with your balance, what each call
-  holds, and how many calls that covers at a time. Press **Run 1 at a time**
-  (or however many it covers), or top up the amount shown to run them all.
-- The campaign also pauses itself when the wallet can't cover the next call,
-  when it reaches its budget, or when it reaches its **Pause after** number of
-  connected calls. The page says which, and a wallet pause says how much to
-  add. Top up, lower **Max call length** so each call holds less, or raise the
-  budget under **Settings**, then press **Resume**. After a **Pause after** pause, **Resume**
-  calls the next batch of that size, counting from zero again.
-- **Stop** ends the campaign for good. Calls in progress finish, nobody else is
-  called, and a stopped campaign can't be resumed.
-- **Download CSV** gives you one row per contact: your own columns (extra info
-  included), the status and tries, and for the last call its length, how it
-  ended, its cost, the result, a summary, the transcript and a recording link.
+A campaign always opens on **Overview**. Read it from the top: what is
+happening now, then the results, then who needs you and what it cost. **People**
+and **Settings** are the other two tabs.
 
-## Insights and settings
+![The top of a campaign's Overview: Payment reminders · December calling now with 152 people waiting, the period chips, the line 800 people = 352 picked up + 272 did not + 24 wrong person or machine + 152 waiting, the four result tiles, the Counted as line with Not right? Change it, and the amber line about no clear answer with Hear 10 of these calls](/images/campaign-integration/campaign-overview.png)
 
-The **Insights** tab is the campaign's report. It fills in after the first
-calls. The strip at the top jumps between its pages, from the summary and the
-funnel to who to call back and when to dial next time. You can print it or save
-it as a PDF, or press **Share** for a link anyone can open without signing in.
-Recordings stay out of a shared report unless you tick **Include call
-recordings**.
+### What is happening now
 
-![The Insights tab of a finished campaign: Refresh, Print or PDF, Download CSV and Share above the strip of report pages, then the summary of EMI reminders · October with 41 conversations, 20 promised to pay (its most common result), ₹320.18 spent and 1h 00m of talk time](/images/campaign-integration/campaign-insights.png)
+The line under the name says what the campaign is doing and what is left, for
+example "Calling now · 152 people waiting · finishes about 1:45 pm today". A
+second line explains the timing, or what needs fixing.
 
-The **Settings** tab shows everything the campaign was set up with. With a
-**Pause after** number set, it also shows how many connected calls have counted
-toward it so far, and since when.
+The button beside the name is the one the campaign needs next: **Pause** while
+it calls, **Resume calling** when it is paused, **Add ₹…** when the wallet ran
+out, **Start calling 120 people** for a draft, or **Call the 120 who did not
+pick up** when it has ended.
 
-![The Settings tab: agent, rate, calling hours, dates, timezone, calls at once, retries, numbers reached before, max call length, budget, spent, webhook and created, with the Edit settings button](/images/campaign-integration/campaign-settings.png)
+### The period
 
-Press **Edit settings** to change them. What you can change depends on where the
-campaign is:
+The chips under the tabs choose which calls are counted. A list has **This
+list**, which counts everyone since the list was uploaded, and **Today** and
+**Yesterday** once it has called on more than one day. A campaign that keeps
+taking in new people has **Today**, **Yesterday**, **7 days**, **This month**
+and **All**.
 
-- **Draft or paused**: everything except the agent, the timezone and the list.
-- **Dialling**: only calls at once, calling hours, **Pause after** and **Words
-  to catch**. They apply straight away. Pause it to change the rest.
-- **Finished**: nothing. Duplicate it to run it again with other settings.
+### Everyone, added up
 
-### History
+The first line counts people, one per phone number, and always adds up:
+"800 people = 352 picked up + 272 did not + 24 wrong person or machine + 152
+waiting". Each number opens those people on **People**.
 
-Under the settings, **History** lists what happened to the campaign, newest
-first: when it was started, paused, resumed, stopped or completed, and when its
-**Pause after** number was set, changed or removed. Each line says when and who
-did it. A pause the campaign made on its own says why: the wallet couldn't cover a
-call, the budget was reached, or it reached its **Pause after** number, with the count. If
-someone on your team asks why a campaign stopped calling, the answer is here.
+**Wrong person or machine** is a wrong number, someone else who answered, a
+voicemail or a call-screening assistant. They are counted on their own and
+never as a yes, a no or no clear answer.
 
-History starts from the day this list was added, so older campaigns show only
-what happened after that.
+### Results in your words
+
+Four tiles split the people who picked up: your yes (here **Promised to pay**),
+your no (**Refused**), later (**Call me later**) and **No clear answer**. Each
+shows the count and its share of the people who picked up. On **Today**, each
+tile also shows the count at the same time yesterday.
+
+The grey line under the tiles says how the results were counted: "Counted as
+promised to pay: Outcome = already paid or promised to pay". If that's wrong,
+press **Not right? Change it**. It opens
+[What counts as a result](#what-counts-as-a-result), and every number on the
+page follows your change.
+
+If the agent records no result, the tiles stay empty and the page says so,
+with a link to add results.
+
+### When too many give no clear answer
+
+An amber line appears when too many people who picked up gave no clear answer:
+over 30% of a list, or 10 points above a running campaign's own usual for the
+last 7 days. **Hear 10 of these calls** plays them, so you can hear why.
+
+### To do
+
+**To do** lists the people who need a person from your team: someone who asked
+for details on WhatsApp, wants to talk to a person, or needs a change before
+dispatch. For a lead campaign it also lists the leads who said yes. Each row has
+the person's details, what they said and when, with **Call**, **WhatsApp** and
+**Mark done**. **Mark done** takes the row off the list. **And 11 more** opens
+the whole group on **People**.
+
+Call-backs our agent will make by itself are one line, such as "Our agent will
+call 2 people back in the next hour", with no rows to work through.
+
+![To do with two groups, Send on WhatsApp (14) and Wants to talk to a person (8), each row with a name, number, amount due, due date, what they said and Call, WhatsApp and Mark done; beside it How many picked up, 54.3% (352 of 648 people, 1,100 calls made), and Money, ₹1,874 spent, ₹13.38 per promised to pay and a ₹5,000 wallet that is enough to finish](/images/campaign-integration/campaign-todo-money.png)
+
+### How many picked up, and money
+
+**How many picked up** counts people too: people who picked up out of people
+tried. The calls made, retries included, are the small number under it. A
+campaign that has called on more than one day also shows a small chart, one
+point a day.
+
+**Money** shows what the campaign spent in the period, what each yes cost you
+(here "₹13.38 per promised to pay"), and your wallet: whether it covers the
+rest of the list, or how long it lasts at your workspace's daily spend. When it
+is short, **Add ₹…** tops it up.
+
+### Further down
+
+Below the cards, each section shows when there is something in it:
+
+- **Day by day**: people tried, picked up, each result, what was billed and the
+  calls made, one row a day.
+- **What stops people**: the reasons people gave for a no, with their share.
+- **What people said**: a summary written by AI from the calls, with the main
+  themes, a quote and a call you can play for each. It says when it was written
+  and from how many calls. **Write it again from all calls so far** brings it
+  up to date.
+- **What to change**: up to three suggestions, each with an example call.
+- **Where your list went**: how many were in your list, called at least once,
+  picked up, and gave a clear answer.
+
+![Further down the Overview: Day by day for 8 Dec and 7 Dec, What stops people with four reasons, What people said with an AI summary and three themes with quotes, What to change with two suggestions, and Where your list went from 800 in the list to 240 who gave a clear answer](/images/campaign-integration/campaign-below.png)
+
+## People
+
+**People** has the same results as lists, with the same words and counts as
+the Overview: **All**, your yes, **Call me later**, **To do**, your no, **No
+clear answer**, **Wrong person or machine**, **Did not pick up** and
+**Waiting**. Pick one to see who is in it, one row per phone number. Each list
+has three buttons:
+
+- **Download this list** saves those people as a CSV file.
+- **Copy numbers** copies their phone numbers.
+- **Call these again** opens New campaign with exactly these people and this
+  campaign's settings. Check anything you want to change, then start. On **Did
+  not pick up** it reads, for example, **Call the 272 again**.
+
+**All** is the whole list as you uploaded it, with search, filters and sort.
+**Download all people**, at the top of the campaign, saves everyone.
+
+![People with Call me later picked: the pills from All 800 to Waiting 152, the list header Call me later · 54 people with Download this list, Copy numbers and Call these again, and four people with what they said](/images/campaign-integration/campaign-people.png)
+
+## Settings
+
+### What counts as a result
+
+This decides the numbers on Overview and People, and on the printed copy and
+shared links.
+
+- **Which answer decides it?** is the result your agent records that decides
+  the count, like **Outcome**.
+- Each answer the calls gave is listed with its number of calls, and goes to
+  **Yes**, **No**, **Later**, **No clear answer** or **Wrong person or
+  machine**. The page fills this in for you, and you can change any line. An
+  answer it doesn't recognise counts as no clear answer until you place it.
+- **Your word for Yes**, **No** and **Later** are the names on the tiles and
+  pills, like "Promised to pay".
+
+Press **Save**. Overview, People, the printed copy and shared links all count
+the new way.
+
+![What counts as a result: Outcome decides it, with ten answers and their calls, promised to pay and already paid as Yes, refused as No, call back, WhatsApp payment link and callback human as Later, wrong number and voicemail as Wrong person or machine, and the words Promised to pay, Refused and Call me later](/images/campaign-integration/campaign-result-map.png)
+
+### The campaign's facts
+
+Under it are the campaign's facts: the agent, the number it calls from, how
+calls are charged, calling hours, dates, calls at once, tries, the spending
+limit, the pause rule, what it has spent, the webhook, email updates and when
+it was made. Press **Edit settings** to change them. What you can change
+depends on where the campaign is:
+
+- **Draft or paused**: everything except the agent, the time zone and the list.
+- **Calling**: calls at once, calling hours, the pause rule, words to catch
+  and email updates. They apply straight away. Pause it to change the rest.
+- **Finished**: nothing. Duplicate it to run again with other settings.
+
+**History** lists every start, pause, resume and stop, newest first, with who
+did it and when. A pause the campaign made by itself says why: the wallet ran
+out, the spending limit was reached, or it reached its **Pause after** number.
+
+![The Settings facts for a calling campaign, from Agent to Created, with Edit settings above them and History under them](/images/campaign-integration/campaign-settings-tab.png)
+
+## Print or share
+
+**Print or PDF** and **Share** show the same numbers as the Overview, for the
+period on screen.
+
+- **Print or PDF** opens the Overview laid out for A4, with the period and the
+  time the numbers were read printed on it.
+- **Share** makes a link anyone can open without signing in. Phone numbers are
+  hidden, and it shows no rupees unless you tick **Show what was spent**.
+  **Stop sharing** turns the link off.
+
+Neither the printed copy nor a shared link ever shows your wallet or your rate.
 
 ## Run it again
 
-- **Duplicate** copies the settings and the whole list into a new draft. Every
-  number starts fresh as pending. Change anything before you create the copy.
-- **New campaign from these**: on the **Contacts** tab, filter the list (for
-  example, everyone who wasn't reached), then press **New campaign from these**.
-  The new campaign gets just those people and the same settings.
-- **Archive** takes a campaign off your list. Its calls, results and report are
-  kept, and you can restore it at any time. A campaign can't be archived while
-  it is dialling.
-- The **Do-not-call list**, on the Campaigns page, holds numbers that no
-  campaign in your workspace will ever dial, whatever a new file says.
+- **Duplicate** opens New campaign with this campaign's settings. Keep its
+  people, and everyone starts fresh, or upload a new list. Your do-not-call
+  list still applies.
+- **Call these again**, on **People**, starts a new campaign for just the
+  people in one list.
+- **Archive**, in the **⋯** menu, takes a campaign off your list. Its calls,
+  results and people are kept, and you can restore it at any time. A campaign
+  can't be archived while it is calling.
+- **Stop**, in the **⋯** menu, ends a campaign for good. Calls in progress
+  finish, nobody else is called, and a stopped campaign can't be resumed.
+- Numbers on your **Do-not-call list** are never called by any campaign,
+  whatever a new file says.
 
 ## Use the API instead
 
@@ -329,31 +348,32 @@ Everything on this page is also in the API. See [Campaigns](/v2/campaigns) to
 create a campaign with its contacts, add more contacts, start, pause, resume or
 stop it, and read the report.
 
-To send extra info through the API, put it in each contact's `metadata`. See
+Columns kept in your results are sent as each contact's `metadata`. See
 [Your own fields](/v2/campaigns#your-own-fields-metadata).
 
 Each contact can also get its own voice and languages, through the API or with
-`call_settings.*` columns in the CSV. See
+`call_settings.*` columns in your file. See
 [Voice and language per contact](/v2/campaigns#voice-and-language-per-contact).
 
 ## If something goes wrong
 
 | What you see | What to do |
 | :--- | :--- |
-| Your `external_id` isn't in the webhook | In **Columns**, set that column to **Extra info**, or **Both** if the agent needs it too. A column that only fills a variable goes to the agent, not to `data.call.metadata`. |
-| "Nothing in your list fills `customer_name`" | Open **Columns** and pick the column that holds it, or add it to your file. The template has every column the agent needs. |
-| A row says "too short — add the country code" | Write the number with its country code, like `+919876543210`. Only Indian mobile numbers get `+91` added for you. |
-| A row says "`emi_due` is empty" | That agent needs the value on every row. Fill the cell, or the row is left out. |
-| A row says "`emi_due` must be a number" | Write a plain number, like `4200`, with no currency sign or text. |
-| Phone numbers look like `9.83E+09` | Excel changed them. Format the phone column as Text, then paste the numbers again. |
-| The campaign started but nothing is dialling | Check the dates and calling hours under **Settings**, in the campaign's timezone. It waits for the next window. |
-| The campaign paused by itself | Read the line under its name, or **Settings** → **History**. Top up your wallet, or raise the budget, then press **Resume**. If it reached its **Pause after** number, press **Resume** when you want the next batch. |
+| "Paused since 2:10 pm: your wallet ran out with … people waiting · Add ₹…, then press Resume" | Press **Add ₹…** and top up. Then press **Resume**: calling doesn't restart by itself after a top-up. |
+| The calling hours stop at 9 am and 9 pm | TRAI allows calls only between 9 am and 9 pm, so hours outside that can't be picked. |
+| "Too short: row 99 (98765675)" | Write the number with its country code, like `+919876543210`. Only 10-digit Indian numbers get +91 added for you. |
+| "Your agent says the lender on every call, but your list has no column for it" | Type one value for everyone, or pick the column that has it. |
+| Phone numbers look like `9.83E+09` | Excel changed them. Format the phone column as Text, then type or paste the numbers again. |
+| "Stopped for today · starts again tomorrow at 10:00 am" | Nothing is wrong. It carries on in your next calling window. |
+| "Paused since 2:10 pm after 100 people answered, as you asked" | Check the results, then press **Continue calling**. |
+| The tiles are empty | The agent records no result. Add [post-call results](/v2/analysis) to the agent, and calls from then on are counted. |
 | "Campaigns aren't switched on here yet" | Campaigns aren't turned on for your workspace. Ask us and we'll switch them on. |
 
 ## Good practice
 
-- Set a budget on every campaign. It limits the cost of a mistake in the list,
-  like a file uploaded twice.
-- Call only people who have agreed to hear from you, and keep your do-not-call
-  list up to date.
-- Follow the rules for automated calls in the places you call.
+- Set a spending limit on a big list. It caps the cost of a mistake, like a
+  file uploaded twice.
+- Call only people who have agreed to hear from you, and keep your
+  do-not-call list up to date.
+- Follow the rules for automated calls where you call. In India that includes
+  TRAI's calling hours, which campaigns already keep to.

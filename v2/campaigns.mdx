@@ -897,9 +897,10 @@ lead came from. Put those in `metadata`, not `variables`:
 
 A value the agent needs and your system matches on, like a loan number, can go
 in both: `variables` for the agent and `metadata` for your webhooks. In the
-console, a CSV column set to **Extra info** is sent as `metadata`, and **Both**
-sends it in each. See
-[Campaigns in the console](/general/campaign#match-your-columns).
+console, a column marked "kept in your results, not spoken" is sent as
+`metadata`, and a column the agent gets that you also keep in your results is
+sent in both. See
+[Campaigns in the console](/general/campaign#step-1-who-should-we-call).
 
 <Note>
 If the agent declares its variables (`input_schema`), a variable it does not
