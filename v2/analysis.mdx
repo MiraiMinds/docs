@@ -149,6 +149,28 @@ A [post-call tool](/v2/tools#after-a-call-send-the-outcome-to-your-crm) can
 read the result as `{{ analysis.summary }}`, `{{ analysis.success }}` and
 `{{ analysis.data.<field> }}`.
 
+## What counts as done
+
+The analysis reads the transcript and the call's own tool records: which
+[on-call tools](/v2/tools) the agent had, and whether each one that ran
+succeeded. The summary and `data` report an action as done only when a tool
+run did it. If the agent said it sent, booked, scheduled, transferred or saved
+something and no tool did, the summary says the agent said so and that it
+didn't happen:
+
+```json
+{
+  "summary": "The caller asked for the project link. The agent said the team would send it; no link was sent.",
+  "data": { "link_sent": false }
+}
+```
+
+A tool that ran and failed counts the same way: a booking tool that returned
+an error leaves `visit_booked` false, whatever the agent told the caller.
+Post-call tools haven't run yet when the analysis is written, so what they do
+is described as what follows the call. This is how you find the promises your
+team still has to keep.
+
 ---
 
 ## Outcomes
