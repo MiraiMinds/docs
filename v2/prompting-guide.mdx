@@ -225,6 +225,21 @@ touches a number. The caller states the number, the agent reads it back digit by
 digit, and then the agent asks "सही है?". Nothing gets written down until the
 caller confirms.
 
+**Confirm the number you already have.** On a phone or WhatsApp call the agent
+knows the customer's number as `{{customer_number}}`: the number you dialled,
+or the caller's number on an incoming call. When the agent needs a number for
+WhatsApp, a callback or an SMS, have it confirm that one first. A yes is easier
+to hear right than ten digits:
+
+```text
+The customer's number is {{customer_number}}. When you need a number for
+WhatsApp, a callback or an SMS, don't ask them to say it. Read back the last
+four digits of {{customer_number}}, one digit at a time, and ask if you can use
+that number. Ask for another number only if they say no.
+```
+
+See [the number on the call](/v2/calls#the-number-on-the-call).
+
 ## Facts, and the customer
 
 The agent may say what is in FACTS and nothing more. Anything outside it, such
