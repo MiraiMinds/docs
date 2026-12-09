@@ -872,8 +872,11 @@ is live, its owners also get an email when it keeps happening.
 `variables` follow the same rules as [call variables](/v2/calls#how-long-a-value-can-be)
 (32 keys, 4,096 characters per value, up to 49,152 for an input the agent's
 `input_schema` declares as long, 64 KB in all) and fill the same
-`{{placeholders}}` in the agent's prompt. `id` is your own key for the row. If
-you omit it, we mint one.
+`{{placeholders}}` in the agent's prompt. The contact's `phone` fills
+`{{customer_number}}`, so the agent can read the number back instead of asking
+for it; you don't need a column for it (see
+[the number on the call](/v2/calls#the-number-on-the-call)). `id` is your own
+key for the row. If you omit it, we mint one.
 
 ### Your own fields: `metadata`
 

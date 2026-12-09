@@ -575,6 +575,44 @@ messages. They need no `variables` and no `input_schema` entry.
 - [Post-call analysis](/v2/analysis) is told the call's date and time on its
   own, so a field such as `callback_at` resolves "in two hours" without them.
 
+#### The number on the call
+
+`{{customer_number}}` is the phone number of the person on the other end of the
+call. We fill it in on every phone and WhatsApp call: in the prompt, the first
+message, the end-call and voicemail messages and the call-timing messages.
+Tools read it as `{{ vars.customer_number }}`. It needs no `variables` and no
+`input_schema` entry.
+
+| Call | `customer_number` |
+| :--- | :--- |
+| Outgoing call you place | The number you dial, `to` |
+| [Campaign](/v2/campaigns) call | The contact's `phone` |
+| Scheduled callback | The number the callback dials |
+| Incoming call to your number | The caller's number, the same as `caller_number` |
+| WhatsApp call, either direction | The person's number, the same as `caller_number` |
+| Web call, realtime session, test chat | Empty, because no number is dialled |
+
+Use it to confirm a number instead of asking for it. Speech recognition can
+drop a digit when someone reads out ten of them, and a yes or no is hard to
+mishear:
+
+```text
+The customer's number is {{customer_number}}. When you need a number for
+WhatsApp, a callback or an SMS, don't ask them to say it. Read back the last
+four digits of {{customer_number}}, one digit at a time, and ask if you can use
+that number. Ask for another number only if they say no. Then read it back
+digit by digit and ask "सही है?".
+```
+
+- The value is in E.164, such as `+919876543210`. Tell the agent how to say
+  it, as above: the last four digits, one at a time.
+- A variable you send named `customer_number` is replaced by the call's own
+  number on phone and WhatsApp calls. It doesn't count toward the 32 keys.
+- It is in the call's `variables` on the [call object](#the-call-object) and in
+  webhooks.
+- `caller_number`, `called_number` and `forwarded_from` don't change. They are
+  filled on incoming calls only.
+
 ### Per-call prompt
 
 `system_prompt` on the call replaces the agent's prompt for that call only. The
