@@ -24,7 +24,7 @@ how its price compares with other Hindi TTS APIs, read our
 [Hindi TTS API comparison](https://voice.miraiminds.co/guides/hindi-tts-api-comparison).
 To try it with no key and no sign-up, type a line on a free text-to-speech
 page: [Hindi](https://voice.miraiminds.co/tools/hindi-text-to-speech), [Bengali](https://voice.miraiminds.co/tools/bengali-text-to-speech),
-[Tamil](https://voice.miraiminds.co/tools/tamil-text-to-speech) or [six more languages](https://voice.miraiminds.co/tools).
+[Tamil](https://voice.miraiminds.co/tools/tamil-text-to-speech), [Punjabi](https://voice.miraiminds.co/tools/punjabi-text-to-speech) or [five more languages](https://voice.miraiminds.co/tools).
 Each page sends this same `POST /v1/audio/speech` request with `mira-tts`, and
 you can download the MP3.
 
@@ -189,9 +189,10 @@ allowed set; we never swap in another voice silently. Your own
 (`cv_…`) as `voice`. The price is the same as for a built-in voice. Gujarati, Tamil and
 Telugu are live too: send the text in its own script and the same voices read
 it, with no language parameter. Kannada, Malayalam and Bengali work the same
-way, in beta, on all six voices. Marathi is in beta too and needs one field;
-see [Marathi](#marathi) below. The [language roadmap](/v2/tts-languages) has
-the details.
+way, in beta, on all six voices. Punjabi works the same way too, in beta,
+on `ankit`, `anjali` and `ami` only: send it in Gurmukhi. Marathi is in beta
+too and needs one field; see [Marathi](#marathi) below. The
+[language roadmap](/v2/tts-languages) has the details.
 
 ### Marathi
 
