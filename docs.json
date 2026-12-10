@@ -486,7 +486,8 @@
           {
             "group": "Agent builders",
             "pages": [
-              "cookbooks/node-flow-builder"
+              "cookbooks/node-flow-builder",
+              "cookbooks/create-an-agent-by-talking"
             ]
           },
           {
