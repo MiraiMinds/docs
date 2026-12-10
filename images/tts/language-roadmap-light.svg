@@ -40,27 +40,27 @@
   <rect x="524" y="74" width="292" height="40" rx="8" fill="#FFFFFF" stroke="#D5E3DA"/>
   <text x="538" y="100" font-size="17" fill="#1A1A1A">ಕನ್ನಡ</text>
   <text x="606" y="92" font-size="13" font-weight="600" fill="#1A1A1A">Kannada</text>
-  <text x="606" y="107" font-size="11" fill="#6B7280">TTS beta · all six voices</text>
+  <text x="606" y="107" font-size="11" fill="#6B7280">TTS beta · all nine voices</text>
   <!-- Malayalam -->
   <rect x="524" y="120" width="292" height="40" rx="8" fill="#FFFFFF" stroke="#D5E3DA"/>
   <text x="538" y="145" font-size="13" fill="#1A1A1A">മലയാളം</text>
   <text x="606" y="138" font-size="13" font-weight="600" fill="#1A1A1A">Malayalam</text>
-  <text x="606" y="153" font-size="11" fill="#6B7280">TTS beta · all six voices</text>
+  <text x="606" y="153" font-size="11" fill="#6B7280">TTS beta · all nine voices</text>
   <!-- Bengali -->
   <rect x="524" y="166" width="292" height="40" rx="8" fill="#FFFFFF" stroke="#D5E3DA"/>
   <text x="538" y="192" font-size="17" fill="#1A1A1A">বাংলা</text>
   <text x="606" y="184" font-size="13" font-weight="600" fill="#1A1A1A">Bengali</text>
-  <text x="606" y="199" font-size="11" fill="#6B7280">TTS beta · all six voices</text>
+  <text x="606" y="199" font-size="11" fill="#6B7280">TTS beta · all nine voices</text>
   <!-- Marathi -->
   <rect x="524" y="212" width="292" height="40" rx="8" fill="#FFFFFF" stroke="#D5E3DA"/>
   <text x="538" y="238" font-size="17" fill="#1A1A1A">मराठी</text>
   <text x="606" y="230" font-size="13" font-weight="600" fill="#1A1A1A">Marathi</text>
-  <text x="606" y="245" font-size="11" fill="#6B7280">TTS beta · all six voices</text>
+  <text x="606" y="245" font-size="11" fill="#6B7280">TTS beta · all nine voices</text>
   <!-- Punjabi -->
   <rect x="524" y="258" width="292" height="40" rx="8" fill="#FFFFFF" stroke="#D5E3DA"/>
   <text x="538" y="284" font-size="17" fill="#1A1A1A">ਪੰਜਾਬੀ</text>
   <text x="606" y="276" font-size="13" font-weight="600" fill="#1A1A1A">Punjabi</text>
-  <text x="606" y="291" font-size="11" fill="#6B7280">TTS beta · ankit, anjali, ami</text>
+  <text x="606" y="291" font-size="11" fill="#6B7280">TTS beta · all nine voices</text>
 
   <!-- footer -->
   <text x="450" y="352" text-anchor="middle" font-size="13" fill="#6B7280">Beta voices are ready to use on calls and the API. We are still tuning them on real calls.</text>
