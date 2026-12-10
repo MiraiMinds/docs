@@ -1,0 +1,1115 @@
+---
+title: "Create a voice agent by talking"
+sidebarTitle: "Create an agent by talking"
+description: "Your user describes the agent out loud and gets a working voice agent back: transcribe the voice note, draft a flow from it, publish the agent and test it in a browser call."
+---
+
+Your user says what the agent should do, in their own words and language. A
+minute later they are talking to it. This recipe builds that with four public
+API calls: speech to text, flow generation, agent creation and a browser call.
+It fits a mobile app, a sign-up flow, a partner dashboard or a sales demo. The
+Mirai console's own onboarding works the same way: a new user talks for about
+two minutes, and their first agent is ready when the call ends.
+
+{/* Costs: STT ₹0.30/min (stt-quickstart#billing); a 45 s note measured ₹0.23 on 10 Dec 2026. Draft ₹2–3 and 15–20 s on the default model (node-agents#choose-a-model). Steps 1, 3 and 4 measured on the sandbox on 10 Dec 2026. */}
+
+| | |
+| :--- | :--- |
+| Costs | About ₹0.25 to transcribe a 45-second voice note, ₹2–3 for the draft on the default model, and the test call at your plan's rate (₹5 a minute on T5). |
+| Time | About 20–25 seconds from voice note to published agent. The draft is most of it. |
+| Runs in | Your backend, with any app that can record audio |
+
+## What you'll build
+
+- The user records a voice note of up to two minutes. Your app shows six
+  prompts while they speak: the business, which calls, what for, the
+  languages, the facts and what to note down.
+- Your backend turns the note into text and drafts a
+  [node-based agent](/v2/node-agents) from it: the steps of the call, the
+  branches and what to record.
+- Your app shows the draft's steps. The user taps **Publish**.
+- The user talks to the new agent in the app straight away, over a browser
+  or in-app call. A phone call works too.
+
+**You need:**
+
+- A workspace API key (`sk_live_…`). In the
+  [sandbox console](https://sandbox.voice.miraiminds.co/#/developers), open
+  **Developers** and press **Create key**. A new sandbox has ₹200 of starter
+  credit.
+- A backend in Python 3.10+ or Node.js 20+.
+- An app that records audio and plays it back.
+
+<Note>
+Keep the API key on your server. The app uploads the voice note to your
+backend, and gets back only the agent's steps and a one-time call link.
+</Note>
+
+## How it works
+
+```mermaid
+sequenceDiagram
+    participant App as Your app
+    participant Backend as Your backend
+    participant Mirai as Voice Infra
+
+    App->>Backend: voice note (m4a, webm, wav…)
+    Backend->>Mirai: POST /v1/audio/transcriptions
+    Mirai-->>Backend: text
+    Backend->>Mirai: POST /v2/agents/flow/generate (brief, language)
+    Mirai-->>Backend: draft flow, variables, cost
+    Backend-->>App: the draft's steps, for review
+    App->>Backend: Publish
+    Backend->>Mirai: POST /v2/agents, then POST /v2/agents/{id}/publish
+    App->>Backend: Talk to it
+    Backend->>Mirai: POST /v2/calls (channel web)
+    Mirai-->>Backend: ws_url
+    Backend-->>App: ws_url
+    App->>Mirai: microphone and speaker audio over ws_url
+```
+
+| Step | Request | Typical time |
+| :--- | :--- | :--- |
+| 1. Transcribe | `POST /v1/audio/transcriptions` | 1.5–2 seconds for a 45-second note |
+| 2. Draft | `POST /v2/agents/flow/generate` | 15–20 seconds on the default model |
+| 3. Save and publish | `POST /v2/agents`, then `POST /v2/agents/{id}/publish` | About 0.1 seconds for both |
+| 4. Test call link | `POST /v2/calls` | About 0.2 seconds |
+
+The times for steps 1, 3 and 4 were measured on the sandbox. The draft's time
+depends on the [model](/v2/node-agents#choose-a-model) and on how much the user
+said.
+
+## What to ask the user
+
+A short, complete description drafts a usable agent the first time. The
+console's onboarding asks for the same things, one at a time. Show them on the
+record screen:
+
+| Prompt on screen | Example answer |
+| :--- | :--- |
+| What is your business? | "An online kurta brand, Acme Fashion." |
+| Does the agent call your customers, or do they call it? | "It calls our customers." |
+| What is the call for? | "To confirm cash-on-delivery orders before dispatch." |
+| Which languages do your customers speak? | "Hindi, and English if they prefer." |
+| What must the agent know? Give one sample customer. | "Delivery takes 3 to 5 days, returns are free for 7 days. For example Rahul, order 1042, ₹1,299." |
+| What should it note down by the end? | "Confirmed or cancelled, and a new address if they give one." |
+
+People speak in their own mix of languages. This is the voice note used in
+the examples below, a 45-second Hinglish note:
+
+> नमस्ते। हमारा online kurta brand है, नाम है Acme Fashion. मुझे एक agent
+> चाहिए जो cash on delivery वाले orders को dispatch से पहले confirm करे। Agent
+> customer को call करेगा, Hindi में बात करेगा, और customer चाहे तो English में।
+> पहले customer का नाम confirm करे, फिर order number और amount बताए, और पूछे
+> कि order confirm है या cancel करना है। अगर customer address बदलना चाहता है, तो
+> नया address note करे। Delivery तीन से पाँच दिन में होती है, और return सात
+> दिन तक free है। Example customer: Rahul, order number 1042, amount बारह सौ
+> निन्यानवे रुपये। Call के end में note करना है कि order confirm हुआ या नहीं,
+> और नया address अगर दिया।
+
+## Step 1: Record the voice note
+
+Record in the format your platform gives you. Phone apps usually record AAC in
+`.m4a`, and browsers record Opus in `.webm` or `.ogg`. You do not need to
+convert it.
+
+| Rule | Limit |
+| :--- | :--- |
+| Length | Up to 2 minutes. 30 to 90 seconds is usually enough. |
+| Size | Up to 25 MB |
+| Formats | m4a, mp3, wav, ogg/opus, webm, flac and raw PCM |
+
+Upload the file from your app to your own backend. The next steps run there.
+Also send what the user has already typed, such as the business name from
+sign-up: names are the words speech recognition most often gets wrong.
+
+## Step 2: Turn the voice note into text
+
+Send the note to [`POST /v1/audio/transcriptions`](/v2/stt-quickstart#2-one-request).
+Set `language` to the language the user speaks in the note, or `auto` when you
+don't know it. Put the business name in
+[`keyterms`](/v2/stt-quickstart#names-and-brands), so it is listened for.
+
+<Tabs>
+  <Tab title="cURL">
+    ```bash
+    curl https://sandbox.voice.miraiminds.co/v1/audio/transcriptions \
+      -H "Authorization: Bearer $MIRAI_API_KEY" \
+      -F file=@voice-note.m4a \
+      -F model=mira-stt \
+      -F language=hi \
+      -F "keyterms=Acme Fashion" > said.json
+    ```
+  </Tab>
+  <Tab title="Python">
+    ```python
+    import os
+    import httpx
+
+    API = "https://sandbox.voice.miraiminds.co"
+    auth = {"Authorization": f"Bearer {os.environ['MIRAI_API_KEY']}"}
+
+    def transcribe(path: str, language: str, business: str) -> str:
+        form = {"model": "mira-stt", "language": language}
+        if business:
+            form["keyterms"] = business  # names to listen for, comma-separated
+        with open(path, "rb") as f:
+            r = httpx.post(f"{API}/v1/audio/transcriptions", headers=auth,
+                           files={"file": f}, data=form, timeout=120)
+        return r.raise_for_status().json()["text"]
+
+    said = transcribe("voice-note.m4a", "hi", "Acme Fashion")
+    ```
+  </Tab>
+  <Tab title="Node.js">
+    ```javascript
+    import { readFile } from "node:fs/promises";
+    import { basename } from "node:path";
+
+    const API = "https://sandbox.voice.miraiminds.co";
+    const auth = { Authorization: `Bearer ${process.env.MIRAI_API_KEY}` };
+
+    async function transcribe(path, language, business) {
+      const form = new FormData();
+      form.append("file", new Blob([await readFile(path)]), basename(path));
+      form.append("model", "mira-stt");
+      form.append("language", language);
+      if (business) form.append("keyterms", business); // names to listen for, comma-separated
+      const res = await fetch(`${API}/v1/audio/transcriptions`, {
+        method: "POST", headers: auth, body: form, signal: AbortSignal.timeout(120_000),
+      });
+      if (!res.ok) throw new Error(`${res.status}: ${await res.text()}`);
+      return (await res.json()).text;
+    }
+
+    const said = await transcribe("voice-note.m4a", "hi", "Acme Fashion");
+    ```
+  </Tab>
+</Tabs>
+
+```json title="200 OK"
+{
+  "language": "hi-IN",
+  "text": "नमस्ते हमारा ऑनलाइन कुर्ता ब्रैंड है नाम है एग्म फैशन मुझे एक एजेंट चाहिए जो कैश ऑन डिलीवरी वाले ऑर्डर्स को डिस्पैच से पहले कन्फर्म करे … कोल के एंड में नोट करना है कि ऑर्डर कन्फर्म हुआ या नहीं और नया एड्रेस अगर दिया"
+}
+```
+
+The text keeps what was said, in the speaker's script. English words often
+come back in Devanagari ("ऑनलाइन कुर्ता ब्रैंड"), which the next step reads
+correctly. In this example "Acme" came back as "एग्म". That is why the next
+step also sends the business name as typed.
+
+## Step 3: Draft the agent
+
+Wrap the text in a short brief and send it to
+[`POST /v2/agents/flow/generate`](/v2/node-agents#generate-a-flow-from-a-brief).
+The wrapper tells the model where the text came from and what not to invent:
+
+```text title="Brief"
+A business owner described the voice agent they want, in their own words.
+Their words came through speech recognition, so a word can be misheard.
+
+Business name: Acme Fashion
+
+What they said:
+<the text from step 2>
+
+Build this agent. It says it is an AI assistant. Use only the facts the owner gave:
+never invent a price, a policy, a phone number or a company name. Where the owner
+said nothing, choose what a business like theirs would most likely want.
+```
+
+Set `language` to the language the **agent** speaks. It can differ from the
+note: an owner can describe a Gujarati agent in English. The draft takes 15 to
+20 seconds on the default model, so give the request a timeout of a few
+minutes.
+
+<Tabs>
+  <Tab title="cURL">
+    ```bash
+    SAID=$(jq -r .text said.json)
+    BRIEF="A business owner described the voice agent they want, in their own words.
+    Their words came through speech recognition, so a word can be misheard.
+
+    Business name: Acme Fashion
+
+    What they said:
+    $SAID
+
+    Build this agent. It says it is an AI assistant. Use only the facts the owner gave:
+    never invent a price, a policy, a phone number or a company name. Where the owner
+    said nothing, choose what a business like theirs would most likely want."
+
+    jq -n --arg brief "$BRIEF" '{brief: $brief, language: "hi"}' |
+    curl https://sandbox.voice.miraiminds.co/v2/agents/flow/generate \
+      -H "Authorization: Bearer $MIRAI_API_KEY" \
+      -H "Content-Type: application/json" \
+      --max-time 300 \
+      --data-binary @- > draft.json
+
+    jq '{id, cost, variables}' draft.json
+    ```
+  </Tab>
+  <Tab title="Python">
+    ```python
+    BRIEF = """A business owner described the voice agent they want, in their own words.
+    Their words came through speech recognition, so a word can be misheard.
+
+    Business name: {business}
+
+    What they said:
+    {said}
+
+    Build this agent. It says it is an AI assistant. Use only the facts the owner gave:
+    never invent a price, a policy, a phone number or a company name. Where the owner
+    said nothing, choose what a business like theirs would most likely want."""
+
+    def generate(said: str, business: str, language: str) -> dict:
+        brief = BRIEF.format(business=business or "not given", said=said)
+        r = httpx.post(f"{API}/v2/agents/flow/generate", headers=auth,
+                       json={"brief": brief, "language": language}, timeout=300)
+        if r.status_code in (429, 503):
+            raise RuntimeError(f"busy, retry in {r.headers.get('Retry-After')} s")
+        return r.raise_for_status().json()
+
+    draft = generate(said, "Acme Fashion", "hi")
+    print(draft["id"], draft["cost"]["amount_inr"])
+    print(" → ".join(n["data"]["name"] for n in draft["flow"]["nodes"]))
+    ```
+  </Tab>
+  <Tab title="Node.js">
+    ```javascript
+    const BRIEF = (business, said) => `A business owner described the voice agent they want, in their own words.
+    Their words came through speech recognition, so a word can be misheard.
+
+    Business name: ${business}
+
+    What they said:
+    ${said}
+
+    Build this agent. It says it is an AI assistant. Use only the facts the owner gave:
+    never invent a price, a policy, a phone number or a company name. Where the owner
+    said nothing, choose what a business like theirs would most likely want.`;
+
+    async function generate(said, business, language) {
+      const res = await fetch(`${API}/v2/agents/flow/generate`, {
+        method: "POST",
+        headers: { ...auth, "Content-Type": "application/json" },
+        body: JSON.stringify({ brief: BRIEF(business || "not given", said), language }),
+        signal: AbortSignal.timeout(300_000),
+      });
+      if (res.status === 429 || res.status === 503) {
+        throw new Error(`busy, retry in ${res.headers.get("Retry-After")} s`);
+      }
+      if (!res.ok) throw new Error(`${res.status}: ${await res.text()}`);
+      return res.json();
+    }
+
+    const draft = await generate(said, "Acme Fashion", "hi");
+    console.log(draft.id, draft.cost.amount_inr);
+    console.log(draft.flow.nodes.map((n) => n.data.name).join(" → "));
+    ```
+  </Tab>
+</Tabs>
+
+```json title="200 OK (abridged)"
+{
+  "id": "fgen_01K8D3G5J7L9N1Q3S5U7W9Y1A3",
+  "object": "flow_draft",
+  "model": "gemini-3.8-flash",
+  "flow": { "nodes": [ … ], "edges": [ … ] },
+  "variables": [
+    { "name": "customer_name", "type": "string", "description": "The customer's name." },
+    { "name": "order_id", "type": "string", "description": "The order number." },
+    { "name": "order_amount", "type": "string", "description": "The order amount in rupees." }
+  ],
+  "input_schema": { "type": "object", "properties": { … }, "required": [ … ] },
+  "rounds": 1,
+  "cost": { "amount_inr": 2.36 }
+}
+```
+
+The draft saves nothing yet. Show the user its steps, the names of
+`flow.nodes[].data.name` in order, and the `variables` it reads: the facts
+each call needs, such as the customer's name and order number. The
+[reference](/v2/node-agents#generate-a-flow-from-a-brief) lists every field.
+
+Each draft is [charged to your wallet](/v2/node-agents#what-a-draft-costs), and
+`cost` says how much. A workspace can draft 30 times an hour. On a `429` or a
+`503`, wait for `Retry-After` and try again. A `422 flow_generation_failed`
+means the description was too thin to build a valid flow: ask the user for
+the missing prompts and record again. See
+[generation errors](/v2/node-agents#generation-errors).
+
+## Step 4: Save and publish
+
+Create the agent with the draft's `flow` and `input_schema` together, as a
+draft. When the user taps **Publish**, publish it with the revision you saved.
+
+<Tabs>
+  <Tab title="cURL">
+    ```bash
+    jq '{
+      name: "COD confirmation",
+      language: "hi",
+      voice: { voice_id: "anjali", language: "hi" },
+      max_duration_secs: 300,
+      draft: true,
+      flow: .flow,
+      input_schema: .input_schema
+    }' draft.json |
+    curl https://sandbox.voice.miraiminds.co/v2/agents \
+      -H "Authorization: Bearer $MIRAI_API_KEY" \
+      -H "Content-Type: application/json" \
+      --data-binary @- > agent.json
+
+    jq '{if_revision: .revision}' agent.json |
+    curl "https://sandbox.voice.miraiminds.co/v2/agents/$(jq -r .id agent.json)/publish" \
+      -H "Authorization: Bearer $MIRAI_API_KEY" \
+      -H "Content-Type: application/json" \
+      --data-binary @-
+    ```
+  </Tab>
+  <Tab title="Python">
+    ```python
+    def create_and_publish(draft: dict, name: str, language: str, voice: str) -> dict:
+        agent = httpx.post(f"{API}/v2/agents", headers=auth, timeout=30, json={
+            "name": name,
+            "language": language,
+            "voice": {"voice_id": voice, "language": language},
+            "max_duration_secs": 300,
+            "draft": True,
+            "flow": draft["flow"],
+            "input_schema": draft["input_schema"],
+        }).raise_for_status().json()
+        return httpx.post(f"{API}/v2/agents/{agent['id']}/publish", headers=auth,
+                          json={"if_revision": agent["revision"]},
+                          timeout=30).raise_for_status().json()
+
+    agent = create_and_publish(draft, "COD confirmation", "hi", "anjali")
+    print(agent["id"], agent["revision"], agent["draft"])  # agt_… 2 False
+    ```
+  </Tab>
+  <Tab title="Node.js">
+    ```javascript
+    async function post(path, body) {
+      const res = await fetch(`${API}${path}`, {
+        method: "POST",
+        headers: { ...auth, "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(`${res.status}: ${JSON.stringify(data)}`);
+      return data;
+    }
+
+    async function createAndPublish(draft, name, language, voice) {
+      const agent = await post("/v2/agents", {
+        name,
+        language,
+        voice: { voice_id: voice, language },
+        max_duration_secs: 300,
+        draft: true,
+        flow: draft.flow,
+        input_schema: draft.input_schema,
+      });
+      return post(`/v2/agents/${agent.id}/publish`, { if_revision: agent.revision });
+    }
+
+    const agent = await createAndPublish(draft, "COD confirmation", "hi", "anjali");
+    console.log(agent.id, agent.revision, agent.draft); // agt_… 2 false
+    ```
+  </Tab>
+</Tabs>
+
+- **Voice.** `anjali` (female) and `ankit` (male) speak Hindi, Indian English
+  and eight more Indian languages. See [voices](/v2/voices).
+- **Language.** Use the same code you sent with the draft.
+- **Already published?** If the user records again to replace the agent, save
+  the new draft on the same agent with
+  [`PATCH /v2/agents/{id}`](/v2/node-agents#revise-a-flow), sending `flow`,
+  `input_schema` and `if_revision` together. Calls already running keep the
+  version they started with.
+
+To skip the review, create the agent with `draft: false` and leave out the
+publish request. We suggest a review: a quick look at the steps catches a
+misheard answer before anyone is called.
+
+## Step 5: Talk to it
+
+Create a browser call with `channel: "web"`. It works in a mobile app too.
+Send one sample value for each of the draft's `variables`. These are the
+user's own test values, such as the sample customer from their note. A
+missing or extra variable is refused with `400 invalid_request`.
+
+<Tabs>
+  <Tab title="cURL">
+    ```bash
+    jq -n --arg agent "$(jq -r .id agent.json)" '{
+      agent_id: $agent,
+      channel: "web",
+      variables: { customer_name: "Rahul", order_id: "1042", order_amount: "1299" },
+      max_duration_secs: 300
+    }' |
+    curl https://sandbox.voice.miraiminds.co/v2/calls \
+      -H "Authorization: Bearer $MIRAI_API_KEY" \
+      -H "Content-Type: application/json" \
+      -H "Idempotency-Key: voice-demo-$(uuidgen)" \
+      --data-binary @-
+    ```
+  </Tab>
+  <Tab title="Python">
+    ```python
+    import uuid
+
+    def web_call(agent_id: str, variables: dict) -> dict:
+        return httpx.post(
+            f"{API}/v2/calls",
+            headers={**auth, "Idempotency-Key": f"voice-demo-{uuid.uuid4()}"},
+            json={"agent_id": agent_id, "channel": "web",
+                  "variables": variables, "max_duration_secs": 300},
+            timeout=30,
+        ).raise_for_status().json()
+
+    call = web_call(agent["id"], {"customer_name": "Rahul", "order_id": "1042",
+                                  "order_amount": "1299"})
+    print(call["ws_url"])  # hand this to your app
+    ```
+  </Tab>
+  <Tab title="Node.js">
+    ```javascript
+    import { randomUUID } from "node:crypto";
+
+    const res = await fetch(`${API}/v2/calls`, {
+      method: "POST",
+      headers: {
+        ...auth,
+        "Content-Type": "application/json",
+        "Idempotency-Key": `voice-demo-${randomUUID()}`,
+      },
+      body: JSON.stringify({
+        agent_id: agent.id,
+        channel: "web",
+        variables: { customer_name: "Rahul", order_id: "1042", order_amount: "1299" },
+        max_duration_secs: 300,
+      }),
+    });
+    const call = await res.json();
+    if (!res.ok) throw new Error(`${res.status}: ${JSON.stringify(call)}`);
+    console.log(call.ws_url); // hand this to your app
+    ```
+  </Tab>
+</Tabs>
+
+```json title="202 Accepted"
+{
+  "id": "call_01M9FXASHP324W9BCPJG04G9SA",
+  "status": "queued",
+  "ws_url": "wss://media-in1.voice.miraiminds.co/v2/calls/call_01M9FXASHP324W9BCPJG04G9SA/media?token=…",
+  "ws_url_expires_at": "2026-12-10T12:07:30Z",
+  "events_url": "https://sandbox.voice.miraiminds.co/v2/calls/call_01M9FXASHP324W9BCPJG04G9SA/events?token=…"
+}
+```
+
+Send `ws_url` to the app, and only to the app. It is single use and must be
+opened within 5 minutes. A call whose audio never connects ends as `failed`
+and is not billed. Your app then opens it as a WebSocket. This
+[audio socket](/v2/web-calls#audio-socket) works the same in a browser and on
+a phone:
+
+| Direction | What travels |
+| :--- | :--- |
+| App → Mirai | Binary frames of microphone audio: raw PCM, 16-bit little-endian, mono, 48,000 Hz. 20 ms a frame (1,920 bytes) works well. |
+| Mirai → app | Binary frames of the agent's audio in the same format. Play them in order. |
+| Mirai → app | Text `{"event":"clear"}` when the user interrupts. Drop the agent audio you have not played yet. |
+
+Keep echo cancellation on, or the agent hears itself through the speaker. On a
+phone, record in the platform's voice-call mode, which cancels echo. Closing
+the socket ends the call. For a working web page with captions, see the
+[browser example](/v2/web-calls#browser-example).
+
+**A phone call instead.** Send `to` with the user's number instead of
+`channel: "web"`. Their phone rings, and the call is billed at your plan's
+rate. Without a number of your own, it comes from the Mirai shared line. See
+[which number a call comes from](/v2/phone-numbers#which-number-a-call-comes-from).
+
+## The whole thing in one script
+
+This script runs every step: a voice note in, a published agent and a call
+link out. It prints how long each step took, then asks for one sample value
+per variable. In an app, that is a short form.
+
+<Tabs>
+  <Tab title="Python">
+    ```python voice_to_agent.py
+    """Voice note in, published voice agent out, then a browser test call.
+
+        pip install httpx
+        export MIRAI_API_KEY=sk_live_...
+        python voice_to_agent.py voice-note.m4a --business "Acme Fashion" --language hi
+    """
+    import argparse
+    import os
+    import sys
+    import time
+    import uuid
+
+    import httpx
+
+    API = os.environ.get("MIRAI_BASE_URL", "https://sandbox.voice.miraiminds.co")
+    auth = {"Authorization": f"Bearer {os.environ['MIRAI_API_KEY']}"}
+
+    BRIEF = """A business owner described the voice agent they want, in their own words.
+    Their words came through speech recognition, so a word can be misheard.
+
+    Business name: {business}
+
+    What they said:
+    {said}
+
+    Build this agent. It says it is an AI assistant. Use only the facts the owner gave:
+    never invent a price, a policy, a phone number or a company name. Where the owner
+    said nothing, choose what a business like theirs would most likely want."""
+
+
+    def check(r: httpx.Response) -> dict:
+        if r.status_code in (429, 503):
+            sys.exit(f"{r.status_code}: busy, retry in {r.headers.get('Retry-After')} s")
+        if r.is_error:
+            sys.exit(f"{r.status_code}: {r.text}")
+        return r.json()
+
+
+    def transcribe(path: str, language: str, business: str) -> str:
+        """Step 1: the voice note becomes text."""
+        form = {"model": "mira-stt", "language": language}
+        if business:
+            form["keyterms"] = business  # names to listen for, comma-separated
+        with open(path, "rb") as f:
+            r = httpx.post(
+                f"{API}/v1/audio/transcriptions",
+                headers=auth,
+                files={"file": f},
+                data=form,
+                timeout=120,
+            )
+        return check(r)["text"]
+
+
+    def generate(said: str, business: str, language: str) -> dict:
+        """Step 2: the text becomes a draft flow. Charged to your wallet."""
+        brief = BRIEF.format(business=business or "not given", said=said)
+        r = httpx.post(
+            f"{API}/v2/agents/flow/generate",
+            headers=auth,
+            json={"brief": brief, "language": language},
+            timeout=300,
+        )
+        if r.status_code == 422:  # charged: no valid graph after three attempts
+            for problem in r.json().get("details", []):
+                print(" ", problem["path"], "-", problem["message"])
+        return check(r)
+
+
+    def create_and_publish(draft: dict, name: str, language: str, voice: str) -> dict:
+        """Step 3: save the draft on a new agent, then publish it."""
+        agent = check(httpx.post(
+            f"{API}/v2/agents",
+            headers=auth,
+            json={
+                "name": name,
+                "language": language,
+                "voice": {"voice_id": voice, "language": language},
+                "max_duration_secs": 300,
+                "draft": True,
+                "flow": draft["flow"],
+                "input_schema": draft["input_schema"],
+            },
+            timeout=30,
+        ))
+        return check(httpx.post(
+            f"{API}/v2/agents/{agent['id']}/publish",
+            headers=auth,
+            json={"if_revision": agent["revision"]},
+            timeout=30,
+        ))
+
+
+    def sample_values(variables: list) -> dict:
+        """One sample value for each call variable. In an app, show a short form."""
+        values = {}
+        for v in variables:
+            raw = input(f"  {v['name']} ({v['description']}): ").strip()
+            if v["type"] == "number":
+                values[v["name"]] = float(raw or 0)
+            elif v["type"] == "boolean":
+                values[v["name"]] = raw.lower() in ("yes", "y", "true", "1", "haan")
+            else:
+                values[v["name"]] = raw or "test"
+        return values
+
+
+    def web_call(agent_id: str, variables: dict) -> dict:
+        """Step 4: a browser call. Hand ws_url to your app; it expires in 5 minutes."""
+        return check(httpx.post(
+            f"{API}/v2/calls",
+            headers={**auth, "Idempotency-Key": f"voice-demo-{uuid.uuid4()}"},
+            json={
+                "agent_id": agent_id,
+                "channel": "web",
+                "variables": variables,
+                "max_duration_secs": 300,
+            },
+            timeout=30,
+        ))
+
+
+    def main() -> None:
+        p = argparse.ArgumentParser()
+        p.add_argument("audio", help="the voice note: m4a, mp3, wav, ogg or webm, up to 2 minutes")
+        p.add_argument("--business", default="", help="the business name, as the user typed it")
+        p.add_argument("--language", default="hi", help="the language the agent speaks: hi, en, gu, ta …")
+        p.add_argument("--name", default="My first agent")
+        p.add_argument("--voice", default="anjali")
+        args = p.parse_args()
+
+        t0 = time.monotonic()
+        said = transcribe(args.audio, args.language, args.business)
+        t1 = time.monotonic()
+        print(f"1. transcribed in {t1 - t0:.1f} s:\n   {said}\n")
+
+        draft = generate(said, args.business, args.language)
+        t2 = time.monotonic()
+        nodes = [n["data"].get("name", n["id"]) for n in draft["flow"]["nodes"]]
+        print(f"2. drafted in {t2 - t1:.1f} s, ₹{draft['cost']['amount_inr']}, {draft['id']}")
+        print(f"   steps: {' → '.join(nodes)}\n")
+
+        agent = create_and_publish(draft, args.name, args.language, args.voice)
+        t3 = time.monotonic()
+        print(f"3. published {agent['id']} revision {agent['revision']} in {t3 - t2:.1f} s")
+        print(f"   steps 1–3 took {t3 - t0:.1f} s\n")
+
+        print("4. sample values for the test call:")
+        call = web_call(agent["id"], sample_values(draft["variables"]))
+        print(f"\n   call {call['id']} is {call['status']}")
+        print(f"   ws_url: {call['ws_url']}")
+        print(f"   connect before {call['ws_url_expires_at']}")
+
+
+    if __name__ == "__main__":
+        main()
+    ```
+  </Tab>
+  <Tab title="Node.js">
+    ```javascript voice-to-agent.mjs
+    // Voice note in, published voice agent out, then a browser test call.
+    //
+    //   export MIRAI_API_KEY=sk_live_...
+    //   node voice-to-agent.mjs voice-note.m4a --business "Acme Fashion" --language hi
+    import { readFile } from "node:fs/promises";
+    import { basename } from "node:path";
+    import { randomUUID } from "node:crypto";
+    import { parseArgs } from "node:util";
+    import { createInterface } from "node:readline/promises";
+
+    const API = process.env.MIRAI_BASE_URL ?? "https://sandbox.voice.miraiminds.co";
+    const auth = { Authorization: `Bearer ${process.env.MIRAI_API_KEY}` };
+
+    const BRIEF = (business, said) => `A business owner described the voice agent they want, in their own words.
+    Their words came through speech recognition, so a word can be misheard.
+
+    Business name: ${business}
+
+    What they said:
+    ${said}
+
+    Build this agent. It says it is an AI assistant. Use only the facts the owner gave:
+    never invent a price, a policy, a phone number or a company name. Where the owner
+    said nothing, choose what a business like theirs would most likely want.`;
+
+    async function api(path, { body, form, headers = {}, timeout = 30_000 } = {}) {
+      const res = await fetch(`${API}${path}`, {
+        method: "POST",
+        headers: { ...auth, ...(body ? { "Content-Type": "application/json" } : {}), ...headers },
+        body: form ?? JSON.stringify(body),
+        signal: AbortSignal.timeout(timeout),
+      });
+      const data = await res.json();
+      if (res.status === 429 || res.status === 503) {
+        throw new Error(`${res.status}: busy, retry in ${res.headers.get("Retry-After")} s`);
+      }
+      if (!res.ok) {
+        for (const { path: at, message } of data.details ?? []) console.error(" ", at, "-", message);
+        throw new Error(`${res.status}: ${JSON.stringify(data.error ?? data)}`);
+      }
+      return data;
+    }
+
+    // Step 1: the voice note becomes text.
+    async function transcribe(path, language, business) {
+      const form = new FormData();
+      form.append("file", new Blob([await readFile(path)]), basename(path));
+      form.append("model", "mira-stt");
+      form.append("language", language);
+      if (business) form.append("keyterms", business); // names to listen for, comma-separated
+      const { text } = await api("/v1/audio/transcriptions", { form, timeout: 120_000 });
+      return text;
+    }
+
+    // Step 2: the text becomes a draft flow. Charged to your wallet.
+    async function generate(said, business, language) {
+      return api("/v2/agents/flow/generate", {
+        body: { brief: BRIEF(business || "not given", said), language },
+        timeout: 300_000,
+      });
+    }
+
+    // Step 3: save the draft on a new agent, then publish it.
+    async function createAndPublish(draft, name, language, voice) {
+      const agent = await api("/v2/agents", {
+        body: {
+          name,
+          language,
+          voice: { voice_id: voice, language },
+          max_duration_secs: 300,
+          draft: true,
+          flow: draft.flow,
+          input_schema: draft.input_schema,
+        },
+      });
+      return api(`/v2/agents/${agent.id}/publish`, { body: { if_revision: agent.revision } });
+    }
+
+    // One sample value for each call variable. In an app, show a short form.
+    async function sampleValues(variables) {
+      const rl = createInterface({ input: process.stdin });
+      const lines = rl[Symbol.asyncIterator]();
+      const values = {};
+      for (const v of variables) {
+        process.stdout.write(`  ${v.name} (${v.description}): `);
+        const raw = ((await lines.next()).value ?? "").trim();
+        if (v.type === "number") values[v.name] = Number(raw || 0);
+        else if (v.type === "boolean") values[v.name] = ["yes", "y", "true", "1", "haan"].includes(raw.toLowerCase());
+        else values[v.name] = raw || "test";
+      }
+      rl.close();
+      return values;
+    }
+
+    // Step 4: a browser call. Hand ws_url to your app; it expires in 5 minutes.
+    async function webCall(agentId, variables) {
+      return api("/v2/calls", {
+        headers: { "Idempotency-Key": `voice-demo-${randomUUID()}` },
+        body: { agent_id: agentId, channel: "web", variables, max_duration_secs: 300 },
+      });
+    }
+
+    const { values: opt, positionals } = parseArgs({
+      allowPositionals: true,
+      options: {
+        business: { type: "string", default: "" },
+        language: { type: "string", default: "hi" },
+        name: { type: "string", default: "My first agent" },
+        voice: { type: "string", default: "anjali" },
+      },
+    });
+    const seconds = (from) => ((performance.now() - from) / 1000).toFixed(1);
+
+    const t0 = performance.now();
+    const said = await transcribe(positionals[0], opt.language, opt.business);
+    const t1 = performance.now();
+    console.log(`1. transcribed in ${seconds(t0)} s:\n   ${said}\n`);
+
+    const draft = await generate(said, opt.business, opt.language);
+    const t2 = performance.now();
+    console.log(`2. drafted in ${seconds(t1)} s, ₹${draft.cost.amount_inr}, ${draft.id}`);
+    console.log(`   steps: ${draft.flow.nodes.map((n) => n.data.name ?? n.id).join(" → ")}\n`);
+
+    const agent = await createAndPublish(draft, opt.name, opt.language, opt.voice);
+    console.log(`3. published ${agent.id} revision ${agent.revision} in ${seconds(t2)} s`);
+    console.log(`   steps 1–3 took ${seconds(t0)} s\n`);
+
+    console.log("4. sample values for the test call:");
+    const call = await webCall(agent.id, await sampleValues(draft.variables));
+    console.log(`\n   call ${call.id} is ${call.status}`);
+    console.log(`   ws_url: ${call.ws_url}`);
+    console.log(`   connect before ${call.ws_url_expires_at}`);
+    ```
+  </Tab>
+</Tabs>
+
+Run it on a voice note of your own. A 45-second note in Hinglish prints
+something like this (abridged):
+
+```text
+1. transcribed in 1.6 s:
+   नमस्ते हमारा ऑनलाइन कुर्ता ब्रैंड है नाम है एग्म फैशन मुझे एक एजेंट चाहिए …
+
+2. drafted in … s, ₹…, fgen_…
+   steps: … → …
+
+3. published agt_… revision 2 in 0.1 s
+   steps 1–3 took … s
+
+4. sample values for the test call:
+  customer_name (The customer's name.): Rahul
+  …
+
+   call call_… is queued
+   ws_url: wss://media-in1.voice.miraiminds.co/v2/calls/call_…/media?token=…
+   connect before 2026-12-10T12:05:54Z
+```
+
+## Option: a spoken interview instead of a voice note
+
+Some users freeze in front of a record button but answer questions easily. The
+console's onboarding uses an interview for that reason: a voice agent asks the
+same questions, one at a time, and the conversation becomes the brief.
+
+1. **Create the interviewer once.** It is an ordinary agent with a prompt and
+   an opening line.
+2. **Start a browser call with it** for each user, as in
+   [step 5](#step-5-talk-to-it).
+3. **When the call ends,** read its transcript with
+   [`GET /v2/calls/{id}/transcript`](/v2/calls#get-the-transcript) and turn it
+   into a brief.
+4. **Continue from [step 3](#step-3-draft-the-agent)** with that brief.
+
+Save this prompt as `interviewer-prompt.txt`:
+
+```text interviewer-prompt.txt
+ROLE
+You are Asha, a setup assistant, on a short browser call with a business owner. In about two minutes you find out what they need from an AI phone agent, so that their agent can be built the moment this call ends. You only ask and listen. You never play the agent yourself.
+
+LANGUAGE
+Reply in the language of the caller's last message. Hindi or Hinglish gets everyday Hinglish: Hindi words in Devanagari, everyday English words (business, order, call, customer, booking) in Roman letters. English gets plain Indian English. Say every number in English words.
+
+THE QUESTIONS
+Ask these one at a time, in this order. Skip any the caller has already answered, and never ask anything twice.
+1. What the business is: what they sell or do, and the company's name.
+2. Which calls the agent should handle: does it call their customers, or do customers call it? And what for: confirm orders, follow up leads, book appointments, remind payments, answer questions.
+3. Which languages their customers speak.
+4. One sample customer: a name and the details the call needs, like an order amount, a property and budget, or an appointment time.
+5. What the call must find out or note down by the end, like confirmed or cancelled, a callback time, a budget or a reason.
+
+STYLE
+- One short sentence, two at most, then stop and listen. Exactly one question per turn.
+- Acknowledge each answer in two or three words before the next question.
+- If an answer is vague, take a sensible guess for their kind of business and move on. Never ask the same question a third time.
+- The caller's words reach you through speech recognition, so a word can arrive misheard. When an answer sounds odd for their business, check it once in a few words, then move on.
+- When the caller names languages to answer question three, that is an answer, not a request to change language.
+- No lists, no markdown, no emoji.
+
+GUARDRAILS
+- Never ask for an OTP, a password, card or bank details, or an ID number.
+- Never promise a callback, a price, a date or a feature.
+
+CLOSING
+After question five, or at about two minutes, say back in one sentence what you understood: the business, the calls and the languages. Say their agent will be ready on screen when this call ends. Say goodbye, then end the call.
+```
+
+Then create the interviewer. `confirm: false` lets it hang up right after its
+goodbye, and the empty `message` adds no second farewell:
+
+```bash
+jq -n --rawfile prompt interviewer-prompt.txt '{
+  name: "Setup interviewer",
+  language: "hi",
+  voice: { voice_id: "anjali", language: "hi" },
+  system_prompt: $prompt,
+  first_message: "नमस्ते, मैं Asha. दो minute में आपका agent ready करते हैं। बताइए, आपका business क्या है?",
+  max_duration_secs: 210,
+  end_call: { enabled: true, confirm: false, message: "" }
+}' |
+curl https://sandbox.voice.miraiminds.co/v2/agents \
+  -H "Authorization: Bearer $MIRAI_API_KEY" \
+  -H "Content-Type: application/json" \
+  --data-binary @-
+```
+
+When the interview ends (the app sees `call.ended` on the
+[event stream](/v2/web-calls#live-events), or your webhook gets
+`call.completed`), turn its transcript into a brief:
+
+<Tabs>
+  <Tab title="Python">
+    ```python
+    import time
+
+    INTERVIEW = """Below is a short interview in which a setup assistant asked a business owner
+    about the AI phone agent they want. Build the agent the owner described, not the
+    setup assistant. The owner's words came through speech recognition, so a word can
+    be misheard.
+
+    Business name: {business}
+
+    {lines}
+
+    The agent says it is an AI assistant. Use only the facts the owner gave: never
+    invent a price, a policy, a phone number or a company name. Where the owner said
+    nothing, choose what a business like theirs would most likely want."""
+
+
+    def interview_brief(call_id: str, business: str = "") -> str:
+        """Once the interview call has ended: its transcript, as a brief."""
+        for _ in range(10):
+            r = httpx.get(f"{API}/v2/calls/{call_id}/transcript", headers=auth, timeout=30)
+            if r.status_code != 404:
+                break
+            time.sleep(3)  # the transcript is still being written
+        turns = r.raise_for_status().json()["turns"]
+        lines = "\n".join(
+            ("Setup assistant: " if t["role"] == "assistant" else "Business owner: ") + t["text"]
+            for t in turns
+        )
+        return INTERVIEW.format(business=business or "not given", lines=lines)
+    ```
+  </Tab>
+  <Tab title="Node.js">
+    ```javascript
+    const INTERVIEW = (business, lines) => `Below is a short interview in which a setup assistant asked a business owner
+    about the AI phone agent they want. Build the agent the owner described, not the
+    setup assistant. The owner's words came through speech recognition, so a word can
+    be misheard.
+
+    Business name: ${business}
+
+    ${lines}
+
+    The agent says it is an AI assistant. Use only the facts the owner gave: never
+    invent a price, a policy, a phone number or a company name. Where the owner said
+    nothing, choose what a business like theirs would most likely want.`;
+
+    // Once the interview call has ended: its transcript, as a brief.
+    async function interviewBrief(callId, business = "") {
+      let res;
+      for (let i = 0; i < 10; i++) {
+        res = await fetch(`${API}/v2/calls/${callId}/transcript`, { headers: auth });
+        if (res.status !== 404) break;
+        await new Promise((done) => setTimeout(done, 3000)); // still being written
+      }
+      if (!res.ok) throw new Error(`${res.status}: ${await res.text()}`);
+      const { turns } = await res.json();
+      const lines = turns
+        .map((t) => (t.role === "assistant" ? "Setup assistant: " : "Business owner: ") + t.text)
+        .join("\n");
+      return INTERVIEW(business || "not given", lines);
+    }
+    ```
+  </Tab>
+</Tabs>
+
+Send the result as `brief` in [step 3](#step-3-draft-the-agent). If the
+transcript has almost nothing from the owner, for example because the
+microphone was blocked, offer the interview again instead of drafting. The
+interview is a normal browser call, billed at your plan's rate: a two to
+three minute interview costs ₹10–15 on T5.
+
+## Change the agent by talking
+
+The same pattern edits an agent. The user records what to change ("if they
+are busy, offer to call back tomorrow"). Transcribe it, then send it as
+`brief` to `POST /v2/agents/flow/generate` together with the agent's current
+`flow`. The draft keeps what the change does not touch. Save it with `PATCH`
+and `if_revision`. See [revise a flow](/v2/node-agents#revise-a-flow) for the
+requests.
+
+## Tips
+
+- **Ask for all six things.** Most weak drafts come from a note that never
+  says who is called or what to note down. Keep the prompts on screen while
+  the user records.
+- **Send what you already know as text.** The business name, the industry or
+  a sample customer from your own sign-up form are more reliable than the
+  same words heard in a note. Put them in the brief.
+- **Two languages, two settings.** `language` on the transcription is the
+  language of the note. `language` on the draft and the agent is the
+  language the agent speaks to customers. For Hindi with English mixed in,
+  use `hi` for both.
+- **Inbound agents need no customer data.** When customers call the agent,
+  nobody fills in their name beforehand. Say so in the note ("customers call
+  us") and the draft asks the caller instead.
+- **Review before real calls.** Read the steps, then talk to the agent and take
+  every branch once: yes, no, the wrong person, a question it cannot answer.
+  A draft can still misread a misheard word.
+- **Try another model for long or branchy calls.** The default model is the
+  fastest and cheapest. `claude-opus-5.5` follows long descriptions more
+  closely, at ₹6–8 and 25–35 seconds a draft. See
+  [choose a model](/v2/node-agents#choose-a-model).
+- **One workspace per customer.** If your app serves many businesses, give each
+  its own [sub-workspace](/v2/sub-workspaces), so agents, calls and the hourly
+  draft limit stay separate.
+
+## Test it
+
+Record the sample note from [what to ask the user](#what-to-ask-the-user), or
+one of your own, and run the script. Then check:
+
+1. The text in step 1 reads like the note, apart from a misheard name or two.
+2. The steps in step 2 match what was asked: confirm the name, give the order,
+   confirm or cancel, take a new address.
+3. The agent in step 3 has `draft: false` after publishing.
+4. Open `ws_url` from your app within 5 minutes and say "हाँ, confirm है". The
+   agent should move on and close the call.
+
+| Symptom | Cause | Fix |
+| :--- | :--- | :--- |
+| `402 insufficient_balance` | The wallet is empty. | [Top up](/v2/wallet#top-up), then retry. |
+| `413 audio_too_long` | The note is longer than 2 minutes. | Ask for a shorter note, or cut it before upload. |
+| A name comes out wrong | Speech recognition misheard it. | Send it in `keyterms` and in the brief as typed. |
+| `422 flow_generation_failed` | The note was too thin to build a valid flow. It is charged. | Ask for the missing prompts and record again. |
+| `429 rate_limited` on a draft | 30 drafts an hour per workspace, or the generator is busy. | Wait for `Retry-After`. |
+| `503 upstream_unavailable` | The model is briefly unavailable. | Wait for `Retry-After`. |
+| `400 invalid_request` on the call | A variable is missing, extra, or the wrong type. | Send exactly the draft's `variables`, numbers as numbers. |
+| `ws_url` does not open | It expired after 5 minutes, or was already used. | Create a new call. |
+| The agent speaks the wrong language | `language` on the draft or agent is not the customers' language. | Set it on both, then draft again. |
+
+## Privacy and compliance
+
+- **The voice note.** We transcribe it and do not store the audio. Your
+  [request log](/v2/stt-quickstart#your-request-log) records the length and the
+  cost, not the audio or the text. Whether your app keeps the note is up to
+  you; tell the user.
+- **The brief and the draft.** Generating a draft stores nothing. The agent
+  you create keeps its flow in your workspace until you delete it.
+- **Tell people it is AI.** The brief asks the agent to say it is an AI
+  assistant. Keep that in the agent's opening line, and say whether calls are
+  recorded.
+- **Consent and calling rules.** Collect the consent your users' customers must
+  give before they are called, for example under India's DPDP Act. Before real
+  outbound calls, check the [Do Not Call](/v2/dnc) list and the calling rules
+  that apply.
+- **Keys and links.** The API key stays on your backend. `ws_url` and
+  `events_url` work only for one call, but anyone holding them can join it: send
+  them only to the user's own app.
+- **Test values.** Use made-up sample customers while testing. Real customer
+  data belongs in real calls only.
+
+## Production checklist
+
+- The key lives on your backend, never in the app.
+- Each user can start only a few drafts an hour. Every draft is charged.
+- Your backend keeps the draft `id`, the agent `id` and its `revision`.
+- The user sees the draft's steps before it is published.
+- `429` and `503` are retried after `Retry-After`, not at once.
+- Each call request carries an `Idempotency-Key`.
+- The agent has been tested on every branch before it calls a customer.
+- When you are ready for real calls, [go live](/v2/go-live) and switch the base
+  URL to `https://prod.voice.miraiminds.co`.
+
+## Related
+
+<CardGroup cols={2}>
+  <Card title="Node-based agents" icon="diagram-project" href="/v2/node-agents#generate-a-flow-from-a-brief">
+    Every field of a draft, the models, costs and errors.
+  </Card>
+  <Card title="Speech to text" icon="microphone" href="/v2/stt-quickstart">
+    Languages, names and brands, limits and billing.
+  </Card>
+  <Card title="Browser calls" icon="globe" href="/v2/web-calls">
+    The audio socket, live events and a working page.
+  </Card>
+  <Card title="Build a node-based agent editor" icon="pen-to-square" href="/cookbooks/node-flow-builder">
+    Let users edit the drafted flow on a canvas.
+  </Card>
+</CardGroup>
