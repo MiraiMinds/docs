@@ -77,6 +77,77 @@ recommend that when each brand is a separate business. If neither is
 approved, a quote answers `409 verification_required`. Only your own account's
 verification is ever used: another account's never is.
 
+#### Rent a number for a brand, step by step
+
+Your account's business verification must be approved first. Check
+`setup_state: "ready"` on `GET /v2/telephony/onboarding` with your key and no
+header. Then send every request below with your API key and the brand in
+`Mirai-Workspace`, its `id` or its `external_id`. The brand needs no
+verification of its own.
+
+1. **Check.** `GET /v2/telephony/options` for the brand says
+   `"verification_source": "account"` and `"managed_ready": true`.
+
+    ```bash
+    curl https://prod.voice.miraiminds.co/v2/telephony/options \
+      -H "Authorization: Bearer sk_live_YOUR_API_KEY" \
+      -H "Mirai-Workspace: acme-skincare"
+    ```
+
+2. **Search.** Pick a `number` from `data`. Add `city` (an id from
+   `GET /v2/telephony/available-cities`) for one city's numbers.
+
+    ```bash
+    curl "https://prod.voice.miraiminds.co/v2/telephony/available-numbers?account=mirai&country=IN" \
+      -H "Authorization: Bearer sk_live_YOUR_API_KEY" \
+      -H "Mirai-Workspace: acme-skincare"
+    ```
+
+3. **Quote.** This holds the number and price for ten minutes. The answer's `id`
+   (`rent_…`) is the quote, and its `verification_source` is `account`.
+
+    ```bash
+    curl -X POST https://prod.voice.miraiminds.co/v2/telephony/quotes \
+      -H "Authorization: Bearer sk_live_YOUR_API_KEY" \
+      -H "Mirai-Workspace: acme-skincare" \
+      -H "Content-Type: application/json" \
+      -d '{"account": "mirai", "number": "+918035000000"}'
+    ```
+
+4. **Rent.** Your account's wallet pays ₹1,500 for three months. The answer's
+   `phone_number_id` (`phn_…`) is the brand's new number. If the answer is
+   unclear, repeat this same request with the same quote id. Don't create a new
+   quote for it.
+
+    ```bash
+    curl -X POST https://prod.voice.miraiminds.co/v2/telephony/rentals/rent_YOUR_QUOTE_ID/purchase \
+      -H "Authorization: Bearer sk_live_YOUR_API_KEY" \
+      -H "Mirai-Workspace: acme-skincare" \
+      -H "Content-Type: application/json" \
+      -d '{"accept_terms": true}'
+    ```
+
+5. **Use it.** To have one of the brand's agents answer the number, send
+   `PATCH /v2/phone-numbers/{phn_id}` with `agent_id` and the number's
+   `version` from `GET /v2/phone-numbers/{phn_id}`. To make the brand's
+   outbound calls ring from it, set the agent's `calls_from` to
+   `{"phone_number_id": "phn_…"}`. Once a brand has its own number, its calls
+   ring from that number instead of the shared line.
+
+    ```bash
+    curl -X PATCH https://prod.voice.miraiminds.co/v2/phone-numbers/phn_YOUR_NUMBER_ID \
+      -H "Authorization: Bearer sk_live_YOUR_API_KEY" \
+      -H "Mirai-Workspace: acme-skincare" \
+      -H "Content-Type: application/json" \
+      -d '{"agent_id": "agt_BRAND_AGENT_ID", "version": 1}'
+    ```
+
+In the console, pick the brand in the workspace switcher and rent from
+**Phone numbers**. The page shows your account's verification. Use your
+account's key for these calls. A key minted for the brand itself, used without
+the header, gets `409 verification_required` unless the brand has its own
+verification.
+
 Renewal reminders (7 days and 24 hours ahead), renewal receipts and releases
 are emailed to your account's owners and billing members. There is no grace
 period: see [Renewal, reminders and release](/v2/phone-numbers#renewal-reminders-and-release).
