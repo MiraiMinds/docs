@@ -1,0 +1,194 @@
+---
+title: "Tata Tele Smartflo numbers"
+description: "Connect your Tata Tele Smartflo account and let your agent answer calls to your Smartflo numbers. Tata Tele keeps billing you for the numbers."
+---
+
+If your business numbers are on Tata Tele Smartflo, you can connect the account
+to Mirai and have your agent answer calls to them. You keep the numbers, your
+Smartflo setup and your Tata Tele bill. We bill only for your agent's minutes.
+
+You can add every number on the account in one go, and choose which calls reach
+the agent: a whole number, or one branch of an IVR or time condition you
+already run in Smartflo.
+
+| | |
+| :--- | :--- |
+| What | Incoming calls to your Smartflo numbers, answered by your agent |
+| Cost | Your plan's rate, ₹5 a minute on T5. No line charge from us. |
+| Where | Console **Phone numbers**, or [the API](#set-it-up-through-the-api) |
+| How calls reach us | Smartflo's Voice Bot (voice streaming) |
+
+## What you need
+
+- A Smartflo account with numbers on it, and a login that can open **API
+  Connect** and **Settings → Channels** in the Smartflo portal.
+- **Voice Bot** under **Settings → Channels**. If you don't see it, ask your
+  Tata Tele account manager to turn on voice streaming for your account.
+- A published [agent](/v2/agents) to answer the calls.
+
+## Step 1: Make an API token in Smartflo
+
+1. In the Smartflo portal, open **API Connect → API Tokens** and click **Add API
+   Token**.
+2. Pick **90 days**. Leave the scope open and don't restrict it by IP address.
+3. Copy the token.
+
+Make a new token just for Mirai. We renew it before it runs out, and Smartflo
+retires the old token each time we do, so a token that another tool also uses
+would stop working there.
+
+## Step 2: Connect it in Mirai
+
+1. Open **Phone numbers** in the [console](https://console.voice.miraiminds.co)
+   and click **Get a number**.
+2. Choose **Use numbers from your Tata Tele Smartflo account**.
+3. Give the account a name you'll recognise, paste the token and click
+   **Connect Smartflo**.
+
+Smartflo can take up to a minute to answer, so give it a moment. Once it's
+connected, the account's card under **Phone numbers → Accounts** shows how many
+numbers it has, when the token is valid till, and your **Voice Bot URL**.
+
+## Step 3: Add the Voice Bot in Smartflo
+
+1. On the account's card, click **Copy** next to **Your Voice Bot URL**. It
+   starts with `wss://` and ends with a long secret.
+2. In Smartflo, open **Settings → Channels → Voice Bot** and add an endpoint.
+   Choose **Static** and paste the URL exactly as you copied it. Save it.
+
+Keep the URL to yourself, like a password. Anyone with it could send calls to
+your agent.
+
+## Step 4: Add your numbers and choose who answers
+
+1. On the account's card, click **Add numbers**.
+2. Tick the numbers your agent should answer. **Select all** takes every one;
+   the search box finds a number or a Smartflo name. Next to each number you
+   can see where Smartflo sends its calls today.
+3. Under **Who answers**, pick the agent, then click **Add** (the button shows
+   how many numbers you ticked).
+
+Each number is ready as soon as it's added. You can give any of them a
+different agent later, from the **Numbers** tab.
+
+## Step 5: Send calls to the Voice Bot
+
+Nothing reaches your agent until Smartflo sends the calls to the Voice Bot. For
+each number, in Smartflo:
+
+1. Open **My Numbers**, pick the number and click **Configure destination**.
+2. Choose **Voice Bot** and the endpoint you added in step 3. Save.
+
+To send only some calls, put the Voice Bot in an IVR option or a time condition
+instead, for example after office hours. Then call the number from your phone.
+Your agent answers, and the call shows up under **Calls** like any other.
+
+## How calls work
+
+- Calls carry everything your other calls do: recording, transcript, analysis
+  and [webhooks](/v2/webhooks).
+- When your agent ends the call, we hang it up in Smartflo too.
+- A call to a Smartflo number you haven't added here is turned away. It shows up
+  in the console's list of calls to numbers you haven't added, so you can add
+  the number.
+- If you remove a number here, point it somewhere else in Smartflo. Its calls
+  would otherwise keep reaching the Voice Bot and be turned away.
+
+## Your token
+
+We renew the token on our own, well before it expires. If Smartflo stops
+accepting it (it expired, or someone deleted it in Smartflo), the account's card
+asks for a new one. Make a new token as in step 1 and click **Replace token**.
+Your Voice Bot URL stays the same, and calls keep coming in meanwhile, but we
+can't hang up calls cleanly or see new numbers until you replace it.
+
+## What Smartflo numbers can't do yet
+
+- Calls out: campaigns, test calls and calls through the API can't use Smartflo
+  numbers yet.
+- Handing a call to your team with a [live human takeover](/v2/handoff) or the
+  `transfer_call` tool.
+- Changing a number's destination in Smartflo for you. You set it in Smartflo
+  (step 5).
+
+## Troubleshooting
+
+| What you see | What to do |
+| :--- | :--- |
+| "Tata Smartflo did not accept this token" | Copy the token again from **API Connect → API Tokens**, or make a new one. Check that its scope is open and it isn't restricted by IP address. |
+| "Tata Smartflo is slow to answer right now" | Smartflo's API took too long. Nothing was changed; try again in a minute. |
+| "This Tata Smartflo account is already connected to Mirai" | The account is connected in another workspace. Remove it there first. If it's this workspace, use **Replace token** on its card. |
+| Calls don't reach the agent | Check that the number's destination in Smartflo is the Voice Bot (or an IVR or time condition that leads to it), that the endpoint URL is exactly the one on the card, and that the number is added here with an agent. |
+| A number is missing from the list | Click **Refresh from Smartflo** in **Add numbers**. A number you just bought can take a minute to show up. |
+
+## Set it up through the API
+
+The API takes the same steps, apart from the Smartflo portal work in steps 3
+and 5. Use your workspace's
+[API host](/cookbooks/inbound-calling#1-choose-your-api-host) and key, and the
+id of the published agent that should answer:
+
+```bash
+set -euo pipefail
+: "${VOICE_BASE_URL:?Set your assigned API host}"
+: "${VOICE_API_KEY:?Set your workspace API key}"
+: "${AGENT_ID:?Set the id of a published agent}"
+: "${SMARTFLO_TOKEN:?Set your Smartflo API token}"
+```
+
+### 1. Connect the account
+
+`GET /v2/telephony/options` says `"smartflo": true` when your workspace can
+connect Smartflo. Connecting can take up to a minute while Smartflo answers.
+
+```bash
+curl --fail-with-body -sS --max-time 120 "$VOICE_BASE_URL/v2/telephony/connections" \
+  -H "Authorization: Bearer $VOICE_API_KEY" -H "Content-Type: application/json" \
+  -d "$(jq -n --arg t "$SMARTFLO_TOKEN" '{provider:"smartflo", name:"Tata Smartflo", smartflo:{api_token:$t}}')" \
+  | tee connection.json | jq '{id, state, smartflo}'
+```
+
+```json
+{
+  "id": "tcn_01M9MVA1WCMEYG2BPV6K3WK9EJ",
+  "state": "verified",
+  "smartflo": {
+    "stream_url": "wss://…/smartflo/tcn_01M9MVA1WCMEYG2BPV6K3WK9EJ/…",
+    "token_expires_at": "2027-03-12T06:06:57Z",
+    "token_renews": true,
+    "token_state": "ok",
+    "numbers_total": 440,
+    "inventory_at": "2026-12-12T10:03:21Z"
+  }
+}
+```
+
+`smartflo.stream_url` is the Voice Bot URL for step 3. `token_state` is `ok`,
+`renew_failed` (we'll keep trying), `expired` or `invalid`; for the last two,
+send a new token with
+`PATCH /v2/telephony/connections/{id}` and `{"version": …, "smartflo": {"api_token": "…"}}`.
+
+### 2. List the account's numbers
+
+```bash
+CONNECTION_ID=$(jq -r .id connection.json)
+curl --fail-with-body -sS "$VOICE_BASE_URL/v2/telephony/connections/$CONNECTION_ID/numbers?limit=500" \
+  -H "Authorization: Bearer $VOICE_API_KEY" | jq '.data[] | {number, name, destination_name, added}'
+```
+
+Add `refresh=1` to read the list from Smartflo again. If Smartflo is slow, you
+get the last list we read with `"stale": true`.
+
+### 3. Add numbers and choose who answers
+
+Up to 500 numbers per request. Numbers already added are updated, not
+duplicated, so it's safe to send again. Numbers that couldn't be added come
+back under `errors`.
+
+```bash
+curl --fail-with-body -sS "$VOICE_BASE_URL/v2/phone-numbers/bulk" \
+  -H "Authorization: Bearer $VOICE_API_KEY" -H "Content-Type: application/json" \
+  -d "$(jq -n --arg c "$CONNECTION_ID" --arg a "$AGENT_ID" \
+        '{connection_id:$c, agent_id:$a, numbers:["+918012345678","+918012345679"]}')" \
+  | jq '{added: [.numbers[] | {id, number, state}], errors}'
+```
