@@ -77,7 +77,7 @@
               "v2/campaigns",
               "v2/calls-or-campaigns",
               "v2/phone-numbers",
-              "v2/sip-trunk",
+              "v2/sip-trunk", "v2/tata-smartflo",
               "general/campaign",
               "v2/dnc",
               "v2/webhooks",
