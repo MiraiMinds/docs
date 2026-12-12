@@ -1,0 +1,384 @@
+---
+title: "Incoming campaigns: answer calls to many numbers"
+sidebarTitle: "Incoming campaigns"
+description: "Put any number of your phone numbers on one campaign. One agent answers them all, each number passes its own details to the agent, and every call counts in one place, with figures for each number."
+---
+
+An **incoming campaign** answers calls instead of placing them. You pick an
+agent and the phone numbers it should answer, 4 or 400 of them. Every call to
+those numbers is then answered by that agent and counted in the campaign, with
+received, answered, missed and successful calls for each number.
+
+Each number can carry its own details, such as the project, city or ad source
+it was printed on. The agent gets them on every call to that number, so one
+agent can greet a caller with the right project without asking which number
+they dialled.
+
+| | |
+| :--- | :--- |
+| What | Calls to a set of your numbers, answered by one agent, counted in one campaign |
+| Cost | Your plan's per-minute rate for incoming calls. The campaign itself costs nothing. |
+| Where | Console **Campaigns → New campaign → Answer calls**, or [the API](#set-it-up-through-the-api) |
+| Numbers | Any of your [phone numbers](/v2/phone-numbers): rented from Mirai, from your Plivo, Twilio or [Tata Smartflo](/v2/tata-smartflo) account, or on your [SIP trunk](/v2/sip-trunk) |
+
+<Note>
+An agent can answer many numbers without a campaign: give each number the same
+agent on **Phone numbers**. Use an incoming campaign when you want the calls
+counted together, figures for each number, details for each number, or the
+agent's version held fixed while you keep editing it.
+</Note>
+
+## How it works
+
+A campaign has a `kind`. Every campaign that places calls is `outbound`, and
+that stays the default. An incoming campaign is `inbound`: it never dials.
+
+While the campaign runs:
+
+- Each of its numbers is answered by the campaign's agent, at the version the
+  campaign started with. Later edits to the agent don't reach these calls until
+  you [move the campaign to the new version](#move-to-the-agents-latest-version).
+- Each call gets its number's details as [variables](/v2/calls#variables).
+- Each call carries the campaign's `campaign_id`, on the call and in every
+  webhook. It is still an incoming call: `direction` is `inbound`.
+
+What happens to the numbers at each step:
+
+| You | The numbers |
+| :--- | :--- |
+| Add numbers to a draft | Kept for this campaign. Calls to them don't change yet. |
+| Start the campaign | Each number is answered by the campaign's agent. A number that answered another agent moves to this one. |
+| Add a number while it runs | That number moves to the campaign's agent at once. |
+| Pause | The agent keeps answering, with its latest published version. Those calls don't count in the campaign. |
+| Resume | As start. |
+| Stop | Every number leaves the campaign and keeps the agent, which goes on answering it. Stop is final. |
+
+No caller is ever turned away because of the campaign. If the campaign can't
+be read at the moment a call arrives, the number's agent answers the call
+without it.
+
+## What you need
+
+- A published [agent](/v2/agents) to answer the calls.
+- The numbers, turned on and answering in your workspace. If a number isn't on
+  yet, the console turns it on when you add it.
+
+## Set it up in the console
+
+1. Open **Campaigns** in the [console](https://console.voice.miraiminds.co) and
+   click **New campaign**.
+2. Under **What should this campaign do?**, choose **Answer calls**.
+3. Under **Who answers?**, pick the agent and give the campaign a name.
+4. Under **Which numbers ring it?**, tick the numbers. **Select all** takes
+   every number you can see; the search box finds one. Each row shows who
+   answers that number today. A number that is already on another campaign
+   can't be ticked.
+5. Under **Details for each number** (optional), add a column for each detail,
+   such as `project` or `city`, and fill it in for each number. To add many at
+   once, click **Paste or upload a file** and use one row per number:
+
+   ```csv
+   number,project,city,source
+   +912071234001,Skyline Heights,Pune,Google Ads
+   +912071234002,Skyline Heights,Pune,Hoarding
+   +912071234003,Green Acres,Nashik,Facebook
+   ```
+
+6. Click **Start now** to answer the numbers right away, or **Save as draft**.
+   A draft keeps the numbers for this campaign and changes nothing until you
+   press **Start**.
+
+The campaign's page then shows every call to its numbers as it comes in, and
+the figures for **Today**, **7 days** or **30 days**: received, answered,
+missed, success and talk time, for the campaign and for each number. Click a
+number to see only its calls.
+
+To add or remove numbers later, or change their details, open the campaign and
+use **Add numbers** or **Upload details**.
+
+**Phone numbers**, and the **Phone** tab of the agent, show **In campaign**
+and the campaign's name on each number that answers for one. Its agent can't
+be changed there until you remove it from the campaign.
+
+## Details for each number
+
+Each number can carry up to 20 details. The agent reads them like any other
+[call variable](/v2/calls#variables): `{{project}}` in the prompt and the first
+message, `{{ vars.project }}` in a [tool](/v2/tools).
+
+```text
+You answer calls for {{project}} in {{city}}. Greet the caller with the
+project's name. If they ask about another project, take their name and tell
+them the right team will call back.
+```
+
+- Names are lower case letters, digits and `_`, starting with a letter, up to
+  40 characters: `project`, `city`, `ad_source`. Values are text, up to 500
+  characters.
+- The call's own variables always win. `caller_number`, `called_number`,
+  `forwarded_from` and `customer_number` are filled on every incoming call, so
+  they can't be used as details.
+- If the agent's [`input_schema`](/v2/calls#variables) refuses a detail (a value that
+  isn't one of its allowed choices, for example), the call is answered without
+  the number's details rather than turned away.
+
+## Follow the calls
+
+Calls to the campaign's numbers are ordinary [calls](/v2/calls). They name the
+campaign, so you can find them the way you find any campaign's calls:
+
+```bash
+curl "https://sandbox.voice.miraiminds.co/v2/calls?campaign_id=cmp_01M9MTFEASRP7N7C3XN1B4W081" \
+  -H "Authorization: Bearer sk_live_YOUR_API_KEY"
+```
+
+On each call:
+
+| Field | Value |
+| :--- | :--- |
+| `direction` | `inbound` |
+| `campaign_id` | The campaign |
+| `agent_id`, `agent_revision` | The campaign's agent, at the version it pins |
+| `variables` | The number's details, plus `caller_number`, `called_number`, `forwarded_from` and `customer_number` |
+
+The same `campaign_id` is in every `call.*` [webhook](/v2/webhooks) for the
+call. Incoming calls send their webhooks where any incoming call to that
+number sends them: the number's `webhook_url` and your workspace's webhook
+subscriptions. An incoming campaign has no `webhook_url` of its own.
+
+## Set it up through the API
+
+Base URL `https://sandbox.voice.miraiminds.co`. The campaign routes are the
+same as for any [campaign](/v2/campaigns); an incoming campaign adds three for
+its numbers.
+
+### Create an incoming campaign
+
+```http
+POST /v2/campaigns
+```
+
+| Field | Type | Required | Description |
+| :--- | :--- | :--- | :--- |
+| `kind` | string | yes | `inbound`. Leave it out, or send `outbound`, for a campaign that places calls. |
+| `name` | string | yes | 1–120 characters. |
+| `agent_id` | string | yes | The agent that answers. It must be published to start. |
+| `agent_revision` | integer | no | A published version of the agent. Left out, the campaign takes the agent's current version when it starts, and reads `0` until then. |
+| `timezone` | string | no | The days the figures are counted in. Default `Asia/Kolkata`. |
+| `numbers` | array | no | Up to 500 × `{phone_number_id, variables?}`. You can also add numbers later. |
+| `notify_emails` | array of strings | no | Saved and shown. Incoming campaigns don't send email updates yet. |
+
+Every field that only matters for dialling (`slots`, `start_date`,
+`end_date`, `max_concurrent`, `retry_count`, `budget_paise`, `webhook_url`,
+`contacts`, `phone_number_id`, `pool_id`, `caller_ids`, `keyterms` and the
+rest) is refused with `400 invalid_request` "`<field>` is not used by an
+incoming campaign".
+
+```bash
+curl -X POST https://sandbox.voice.miraiminds.co/v2/campaigns \
+  -H "Authorization: Bearer sk_live_YOUR_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "kind": "inbound",
+    "name": "Pune projects: site enquiries",
+    "agent_id": "agt_01K7Q9F3K7M2N5P9R4T6V8W0XZ",
+    "numbers": [
+      { "phone_number_id": "phn_01K8B2Q4R6S8T0V2W4X6Y8Z0AB",
+        "variables": { "project": "Skyline Heights", "city": "Pune" } },
+      { "phone_number_id": "phn_01K8B2Q4R6S8T0V2W4X6Y8Z0AC",
+        "variables": { "project": "Green Acres", "city": "Nashik" } }
+    ]
+  }'
+```
+
+```json title="201 Created"
+{
+  "id": "cmp_01M9MTFEASRP7N7C3XN1B4W081",
+  "object": "campaign",
+  "kind": "inbound",
+  "name": "Pune projects: site enquiries",
+  "agent_id": "agt_01K7Q9F3K7M2N5P9R4T6V8W0XZ",
+  "agent_revision": 0,
+  "status": "draft",
+  "timezone": "Asia/Kolkata",
+  "numbers_count": 2,
+  "notify_emails": [],
+  "archived": false,
+  "created_at": "2026-12-12T09:48:49Z",
+  "updated_at": "2026-12-12T09:48:49Z"
+}
+```
+
+The campaign object also carries the dialling fields every campaign has
+(`slots`, `max_concurrent`, `tier` and so on) with neutral values. Nothing
+reads them for an incoming campaign, so ignore them. It has no `counters` or
+`contacts_total`.
+
+### Add numbers or change their details
+
+```http
+PUT /v2/campaigns/{id}/numbers
+```
+
+Adds each number, or replaces the details of a number already on the campaign.
+Numbers you don't send stay as they are. Up to 500 numbers per request, and
+the request is all or nothing: if one number is refused, none is saved.
+
+```bash
+curl -X PUT https://sandbox.voice.miraiminds.co/v2/campaigns/cmp_01M9MTFEASRP7N7C3XN1B4W081/numbers \
+  -H "Authorization: Bearer sk_live_YOUR_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "numbers": [
+      { "phone_number_id": "phn_01K8B2Q4R6S8T0V2W4X6Y8Z0AD",
+        "variables": { "project": "Riverside", "city": "Pune", "source": "Hoarding" } }
+    ]
+  }'
+```
+
+It answers with the campaign's numbers, the same list as `GET`. On a running
+campaign, a number you add is answered by the campaign's agent at once.
+
+### List the numbers
+
+```http
+GET /v2/campaigns/{id}/numbers
+```
+
+```json title="200 OK"
+{
+  "object": "list",
+  "data": [
+    {
+      "phone_number_id": "phn_01K8B2Q4R6S8T0V2W4X6Y8Z0AB",
+      "number": "+912071234001",
+      "state": "ready",
+      "provider": "plivo",
+      "agent_id": "agt_01K7Q9F3K7M2N5P9R4T6V8W0XZ",
+      "variables": { "project": "Skyline Heights", "city": "Pune" },
+      "added_at": "2026-12-12T09:48:49Z"
+    }
+  ],
+  "has_more": false,
+  "next_cursor": null
+}
+```
+
+`agent_id` is who answers the number right now, and `state` is the
+[number's state](/v2/phone-numbers).
+
+### Remove a number
+
+```http
+DELETE /v2/campaigns/{id}/numbers/{phone_number_id}
+```
+
+```json title="200 OK"
+{ "phone_number_id": "phn_01K8B2Q4R6S8T0V2W4X6Y8Z0AD", "deleted": true }
+```
+
+The number leaves the campaign and keeps its agent, which goes on answering it.
+
+### Start, pause, resume and stop
+
+The same routes as any campaign:
+[start](/v2/campaigns#start-a-campaign),
+[pause](/v2/campaigns#pause-a-campaign),
+[resume](/v2/campaigns#resume-a-campaign) and
+[stop](/v2/campaigns#stop-a-campaign).
+
+```bash
+curl -X POST https://sandbox.voice.miraiminds.co/v2/campaigns/cmp_01M9MTFEASRP7N7C3XN1B4W081/start \
+  -H "Authorization: Bearer sk_live_YOUR_API_KEY"
+```
+
+```json title="202 Accepted"
+{ "id": "cmp_01M9MTFEASRP7N7C3XN1B4W081", "status": "play", "numbers_moved": 0 }
+```
+
+| Route | From | Answer |
+| :--- | :--- | :--- |
+| `POST /start` | `draft`, `paused` | `{id, status: "play", numbers_moved}`. `numbers_moved` counts numbers that answered another agent until now. |
+| `POST /pause` | `play` | `{id, status: "paused"}` |
+| `POST /resume` | `paused` | `{id, status: "play", numbers_moved}` |
+| `POST /stop` | `draft`, `play`, `paused` | `{id, status: "stopped", numbers_detached}`. Final. |
+
+Start needs at least one number and a published agent that isn't archived.
+There is no calling window, budget or wallet hold: each call is admitted and
+charged like any incoming call to your numbers.
+
+### Move to the agent's latest version
+
+The campaign answers with the version it pinned. After you publish a new
+version of the agent, move the campaign to it with
+[`PATCH /v2/campaigns/{id}`](/v2/campaigns#update-a-campaign):
+
+```bash
+curl -X PATCH https://sandbox.voice.miraiminds.co/v2/campaigns/cmp_01M9MTFEASRP7N7C3XN1B4W081 \
+  -H "Authorization: Bearer sk_live_YOUR_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{ "agent_revision": 4 }'
+```
+
+You can change `name`, `timezone` and `agent_revision` while the campaign is
+not stopped, running included, and `archived` and `notify_emails` as on any
+campaign. The agent itself can't change: to answer with another agent, stop
+this campaign and make a new one with the same numbers. `kind` never changes.
+
+`POST /v2/campaigns/{id}/duplicate` copies the name, agent, version, timezone
+and email list, without the numbers.
+
+### On the phone numbers
+
+Every [phone number](/v2/phone-numbers) you read carries `inbound_campaign`:
+the campaign it answers for, or `null`.
+
+```json
+"inbound_campaign": { "id": "cmp_01M9MTFEASRP7N7C3XN1B4W081", "name": "Pune projects: site enquiries", "status": "play" }
+```
+
+## Rules
+
+- **A number is on one incoming campaign at a time**, until that campaign is
+  stopped. It can still be the number an outbound campaign calls from.
+- **The campaign owns the number's agent.** While a number is on an incoming
+  campaign that isn't stopped, `PATCH /v2/phone-numbers/{id}` with a different
+  `agent_id` answers `409 number_in_campaign`. Remove the number from the
+  campaign first. Sending the agent it already has, or only a `webhook_url`,
+  is fine.
+- **A number on a campaign can't be deleted.** `DELETE /v2/phone-numbers/{id}`
+  answers `409 number_in_use` and names the campaign.
+- **No contact list.** The contact routes answer `409 inbound_campaign`.
+
+## Errors
+
+| Status | `error.code` | When | What to do |
+| :--- | :--- | :--- | :--- |
+| `400` | `invalid_request` | A dialling-only field on an incoming campaign, a detail name or value outside the rules, the same number twice in one request, more than 500 numbers, or a change of `agent_id` or `kind`. | Fix the field the message names. |
+| `404` | `not_found` | A `phone_number_id` that isn't in your workspace, or a number that isn't on this campaign (remove). | Check the id with `GET /v2/phone-numbers`. |
+| `409` | `number_in_campaign` | The number is on another incoming campaign that isn't stopped, or you tried to give a number on a campaign another agent. `error.campaign` is `{id, name}`. | Remove it from that campaign, or stop that campaign. |
+| `409` | `no_numbers` | Start or resume with no numbers on the campaign. | Add numbers first. |
+| `409` | `campaign_finished` | Adding numbers to a stopped campaign. | Duplicate it and add the numbers to the copy. |
+| `409` | `not_inbound_campaign` | A numbers route on a campaign that places calls. | Use an incoming campaign. |
+| `409` | `inbound_campaign` | A contact route on an incoming campaign. | Incoming campaigns have no contact list. |
+| `409` | `conflict` | Start, pause, resume or stop from a status that doesn't allow it, or a change to a stopped campaign. | Read the campaign's `status` first. |
+| `409` | `agent_archived` | Start or resume with an archived agent. | Restore the agent. |
+
+## Not yet
+
+- **Email updates.** `notify_emails` is saved, but incoming campaigns don't
+  send emails yet.
+- **Answering hours.** The campaign answers at any hour. To answer only at
+  some times, route the calls in your carrier, such as a Smartflo time
+  condition.
+- **Callers as contacts.** A caller isn't matched to a contact or a list.
+- **Figures through the API.** The per-number figures are on the campaign's
+  page in the console. For your own reports, list the calls with
+  `campaign_id` and count them by `called_number`.
+
+## Related
+
+- [Campaigns](/v2/campaigns): campaigns that call a list
+- [Phone numbers](/v2/phone-numbers): rent, connect and assign numbers
+- [Tata Smartflo numbers](/v2/tata-smartflo): bring many business numbers at once
+- [Calls: variables](/v2/calls#variables): how an agent reads details
