@@ -22,6 +22,12 @@ them.
 
 Base URL `https://sandbox.voice.miraiminds.co`.
 
+<Tip>
+This page covers campaigns that place calls. A campaign can also answer calls
+to a set of your numbers, with one agent and details for each number: see
+[Incoming campaigns](/v2/incoming-campaigns).
+</Tip>
+
 <Note>
 A campaign is a dialler on top of the call API, so its calls are ordinary
 [calls](/v2/calls). They appear in `GET /v2/calls`, they emit the same `call.*`
@@ -35,6 +41,7 @@ rate.
 {
   "id": "cmp_01K7QAC5N9P4R7S3T6V8W2X4YB",
   "object": "campaign",
+  "kind": "outbound",
   "name": "Order confirmations — Mumbai batch",
   "agent_id": "agt_01K7Q9F3K7M2N5P9R4T6V8W0XZ",
   "tier": "t3",
@@ -66,6 +73,7 @@ rate.
 | Field | Type | Description |
 | :--- | :--- | :--- |
 | `id` | string | `cmp_<ulid>`. Opaque. |
+| `kind` | string | `outbound`: the campaign places calls, as on this page. `inbound`: it answers calls to its numbers instead; see [incoming campaigns](/v2/incoming-campaigns). Set at create, never changes. |
 | `name` | string | Your name for the campaign. 1–120 characters. |
 | `agent_id` | string | The agent every contact is dialled with. Must exist in your workspace **at create time**. |
 | `tier` | string | The rate card every call in this campaign bills at. Defaults to your key's tier, which is your company's plan. See [tiers](/general/tiers#setting-the-tier). |
@@ -752,6 +760,7 @@ POST /v2/campaigns
 
 | Field | Type | Required | Description |
 | :--- | :--- | :--- | :--- |
+| `kind` | string | no | `outbound` (default) places calls. `inbound` makes an [incoming campaign](/v2/incoming-campaigns), which takes other fields. |
 | `name` | string | yes | 1–120 characters. |
 | `agent_id` | string | yes | Must exist in your workspace. |
 | `agent_revision` | integer | no | A saved, published version of the agent to use. Defaults to its current one. |

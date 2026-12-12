@@ -12,6 +12,8 @@ This page covers what a pool is, how the number for a call is chosen, what each
 health state means, and the API. To set one up from start to finish, follow
 [Run a campaign from your own numbers](/cookbooks/run-a-campaign-from-your-own-numbers).
 To use numbers from your own carrier, see [Bring your own SIP trunk](/v2/sip-trunk). For numbers on Tata Tele Smartflo, see [Tata Tele Smartflo numbers](/v2/tata-smartflo).
+To have one agent answer many numbers as one campaign, with details and figures
+for each number, see [Incoming campaigns](/v2/incoming-campaigns).
 
 Base URL `https://sandbox.voice.miraiminds.co`. All endpoints require
 `Authorization: Bearer sk_live_…`.
@@ -517,6 +519,8 @@ and answer.
 | `409` | `pool_unavailable` | The pool has no number that can place a call, or a campaign start or an agent save named one. | Add a ready number to it, or choose another pool or number. |
 | `409` | `pool_in_use` | `DELETE /v2/phone-pools/{id}` on a pool a campaign or agent calls from. The message names them. | Move them to another pool or number, then delete. |
 | `409` | `conflict` | `PATCH /v2/phone-pools/{id}` with a `version` that is no longer current. | Read the pool again and send the new `version`. |
+| `409` | `number_in_campaign` | `PATCH /v2/phone-numbers/{id}` gave another agent to a number on an [incoming campaign](/v2/incoming-campaigns) that isn't stopped. `error.campaign` is `{id, name}`; the number's `inbound_campaign` names it too. | Remove the number from the campaign, or stop the campaign, then change its agent. |
+| `409` | `number_in_use` | `DELETE /v2/phone-numbers/{id}` on a number a campaign or agent still uses, including an incoming campaign it answers for. `error.used_by` names them. | Remove it from them first. |
 | `400` | `invalid_request` | A pool field out of range, a number twice, a number that is not yours, not ready or retired, no number that can call right now, `minutes` outside 1 to 1440, or `pool_id` together with `phone_number_id`, `from` or `caller_ids`. | `error.message` names the field. |
 | `404` | `not_found` | A pool or number that does not exist in your workspace, including one that belongs to another. | Check the id. |
 | `409` | `verification_required` | `POST /v2/telephony/quotes` for a Mirai number with no approved business verification (a sub-workspace's own or its account's), or one that doesn't cover the number type. | Complete [business verification](#rent-a-number-from-mirai) first. |

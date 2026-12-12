@@ -75,9 +75,11 @@
               "v2/web-calls",
               "v2/realtime",
               "v2/campaigns",
+              "v2/incoming-campaigns",
               "v2/calls-or-campaigns",
               "v2/phone-numbers",
-              "v2/sip-trunk", "v2/tata-smartflo",
+              "v2/sip-trunk",
+              "v2/tata-smartflo",
               "general/campaign",
               "v2/dnc",
               "v2/webhooks",
@@ -272,7 +274,10 @@
               "GET /v2/campaigns/{campaign_id}/share",
               "DELETE /v2/campaigns/{campaign_id}/share",
               "POST /v2/campaigns/{campaign_id}/stop",
-              "POST /v2/campaigns/{campaign_id}/duplicate"
+              "POST /v2/campaigns/{campaign_id}/duplicate",
+              "PUT /v2/campaigns/{campaign_id}/numbers",
+              "GET /v2/campaigns/{campaign_id}/numbers",
+              "DELETE /v2/campaigns/{campaign_id}/numbers/{phone_number_id}"
             ]
           },
           {
@@ -288,6 +293,7 @@
             "group": "Phone numbers",
             "pages": [
               "POST /v2/phone-numbers",
+              "POST /v2/phone-numbers/bulk",
               "GET /v2/phone-numbers",
               "GET /v2/phone-numbers/{phone_number_id}",
               "PATCH /v2/phone-numbers/{phone_number_id}",
@@ -316,6 +322,7 @@
               "GET /v2/telephony/requirements",
               "GET /v2/business-verification",
               "PUT /v2/business-verification",
+              "DELETE /v2/business-verification/documents",
               "GET /v2/telephony/onboarding",
               "POST /v2/telephony/onboarding",
               "POST /v2/telephony/onboarding/{onboarding_id}/refresh",

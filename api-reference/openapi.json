@@ -51,7 +51,7 @@
     },
     {
       "name": "Phone numbers",
-      "description": "The numbers your agents answer. Each one comes from the **Telephony** section:\n\n* **Rented from Mirai.** Once the rental is active, the number shows up here by itself (`ownership: managed`).\n* **From your own Plivo account.** Connect the account in Telephony, list its numbers, then bring one here with [Import a Plivo number](/api-reference/phone-numbers/import-a-plivo-number) (`ownership: customer`). Plivo keeps billing you for it.\n* **On your own SIP trunk.** Connect the trunk in Telephony, then add each of its numbers with *Add a number on your SIP trunk* (`provider: sip`). It arrives `ready`: assign an agent and it answers.\n\nAfter that it's two steps, in this order: [Assign an agent](/api-reference/phone-numbers/assign-an-agent) (who answers), then [Turn on incoming calls](/api-reference/phone-numbers/turn-on-incoming-calls). `state` is `imported` until calls are on and `ready` after; `error` means the last attempt to turn calls on failed, and `setup_error` says why.\n\nEvery change sends the number's current `version`, and each change raises it by one. If you're not sure what it is, read the number first; a stale version is a 409 `conflict` and changes nothing.\n\nTo call out from one of your numbers, place a call with `phone_number_id` set to its id once it is `ready` (Indian destinations only). Calls on your numbers are billed like any other call.\n\nEvery number also says how it is doing in `health`: `state` is `active`, `warming` (its first week, at half its pool's pace), `resting`, `cooling` (rested three times in a day; waits for you) or `retired`, with this hour's attempts and seven days of answers. You can rest, resume and retire your own numbers; a resting or retired number still answers calls to it.\n\nA number you imported or added on your trunk can be deleted when nothing uses it any more. It can then be added again at once, here or in another workspace."
+      "description": "The numbers your agents answer. Each one comes from the **Telephony** section:\n\n* **Rented from Mirai.** Once the rental is active, the number shows up here by itself (`ownership: managed`).\n* **From your own Plivo account.** Connect the account in Telephony, list its numbers, then bring one here with [Import a Plivo number](/api-reference/phone-numbers/import-a-plivo-number) (`ownership: customer`). Plivo keeps billing you for it.\n* **On your own SIP trunk.** Connect the trunk in Telephony, then add each of its numbers with *Add a number on your SIP trunk* (`provider: sip`). It arrives `ready`: assign an agent and it answers.\n* **From your own Twilio account.** Connect the account in Telephony, list its numbers, then add one with *Add a number from your Twilio account*. It arrives `ready`, and Twilio keeps billing you for it. Its `provider` reads `sip` (Mirai runs it on a SIP trunk in your Twilio account); its `connection_id` is the Twilio connection.\n* **From your own Tata Smartflo account.** Connect the account in the console (Phone numbers → Accounts), then add many of its numbers at once with [Add numbers from your Tata Smartflo account](/api-reference/phone-numbers/add-numbers-from-your-tata-smartflo-account) (`provider: smartflo`). They take calls in only for now.\n\nAfter that it's two steps, in this order: [Assign an agent](/api-reference/phone-numbers/assign-an-agent) (who answers), then [Turn on incoming calls](/api-reference/phone-numbers/turn-on-incoming-calls). `state` is `imported` until calls are on and `ready` after; `error` means the last attempt to turn calls on failed, and `setup_error` says why.\n\nEvery change sends the number's current `version`, and each change raises it by one. If you're not sure what it is, read the number first; a stale version is a 409 `conflict` and changes nothing.\n\nTo call out from one of your numbers, place a call with `phone_number_id` set to its id once it is `ready` (Indian destinations only). Calls on your numbers are billed like any other call.\n\nEvery number also says how it is doing in `health`: `state` is `active`, `warming` (its first week, at half its pool's pace), `resting`, `cooling` (rested three times in a day; waits for you) or `retired`, with this hour's attempts and seven days of answers. You can rest, resume and retire your own numbers; a resting or retired number still answers calls to it.\n\nA number you imported or added on your trunk can be deleted when nothing uses it any more. It can then be added again at once, here or in another workspace."
     },
     {
       "name": "Phone pools",
@@ -59,7 +59,7 @@
     },
     {
       "name": "Telephony",
-      "description": "Getting a phone number for your agent. There are two ways, and a workspace can use both.\n\n**1. Rent a number from Mirai.** ₹500 a month, paid as ₹1,500 from your wallet every three months, renewing until you turn it off. Indian numbers need a business verification that Plivo approves once: read the requirements, submit your details and documents, then refresh until it's `accepted`. After that: search, quote, rent. The rented number appears in **Phone numbers** by itself.\n\nWhere [Get number options](/api-reference/telephony/get-number-options) lists `mobile` in `catalog`, you can also rent a mobile number at the same price, with nothing to verify first: *Search mobile numbers*, *Quote a mobile number* and rent. Mirai switches mobile numbers on per workspace; elsewhere those requests answer 409 `number_type_unavailable`.\n\n**2. Connect your own Plivo account.** Plivo keeps billing you directly. Connect it with your Auth ID and Auth Token, list the numbers it owns, and bring one over with [Import a Plivo number](/api-reference/phone-numbers/import-a-plivo-number). A Plivo main account can also rent new numbers through the same search → quote → rent requests, with its connection id as `account`.\n\n**3. Connect your own SIP trunk**, where [Get number options](/api-reference/telephony/get-number-options) lists `sip` for your workspace. Your carrier keeps billing you for the trunk. Tell us the carrier's address and the IP addresses it calls from, give your carrier the details in `sip` from [Get number options](/api-reference/telephony/get-number-options), then add the trunk's numbers by number with *Phone numbers → Add a number on your SIP trunk*.\n\nEither way you finish in **Phone numbers**: assign the agent that answers, then turn on incoming calls.\n\nThe last two requests verify your own phone, so the workspace can ring it from Mirai's shared test number (test calls are placed from the Numbers page in the console).\n\nIndian (+91) numbers only for now. If phone numbers aren't available on the host you're calling, every request here answers 503 `telephony_unavailable`."
+      "description": "Getting a phone number for your agent. There are four ways, and a workspace can use more than one.\n\n**1. Rent a number from Mirai.** ₹500 a month, paid as ₹1,500 from your wallet every three months, renewing until you turn it off. Indian numbers need a business verification that Plivo approves once: read the requirements, submit your details and documents, then refresh until it's `accepted`. After that: search, quote, rent. The rented number appears in **Phone numbers** by itself.\n\nWhere [Get number options](/api-reference/telephony/get-number-options) lists `mobile` in `catalog`, you can also rent a mobile number at the same price, with nothing to verify first: *Search mobile numbers*, *Quote a mobile number* and rent. Mirai switches mobile numbers on per workspace; elsewhere those requests answer 409 `number_type_unavailable`.\n\n**2. Connect your own Plivo account.** Plivo keeps billing you directly. Connect it with your Auth ID and Auth Token, list the numbers it owns, and bring one over with [Import a Plivo number](/api-reference/phone-numbers/import-a-plivo-number). A Plivo main account can also rent new numbers through the same search → quote → rent requests, with its connection id as `account`.\n\n**3. Connect your own SIP trunk**, where [Get number options](/api-reference/telephony/get-number-options) lists `sip` for your workspace. Your carrier keeps billing you for the trunk. Tell us the carrier's address and the IP addresses it calls from, give your carrier the details in `sip` from [Get number options](/api-reference/telephony/get-number-options), then add the trunk's numbers by number with *Phone numbers → Add a number on your SIP trunk*.\n\n**4. Connect your own Twilio account**, where [Get number options](/api-reference/telephony/get-number-options) says `twilio: true`. Twilio keeps billing you for the number and its minutes. Send your Account SID and Auth Token; we set up a SIP trunk for Mirai in your Twilio account. List its numbers, then bring one over with *Phone numbers → Add a number from your Twilio account*.\n\nEither way you finish in **Phone numbers**: assign the agent that answers, then turn on incoming calls.\n\nThe last two requests verify your own phone, so the workspace can ring it from Mirai's shared test number (test calls are placed from the Numbers page in the console).\n\nIndian (+91) numbers only for now (a Twilio number can be from any country; it still calls Indian numbers). If phone numbers aren't available on the host you're calling, every request here answers 503 `telephony_unavailable`."
     },
     {
       "name": "Transcriptions",
@@ -15757,6 +15757,9 @@
                   "keyterms_auto_learn": {
                     "type": "boolean"
                   },
+                  "kind": {
+                    "type": "string"
+                  },
                   "max_concurrent": {
                     "type": "integer"
                   },
@@ -15769,6 +15772,24 @@
                   "notify_emails": {
                     "items": {
                       "type": "string"
+                    },
+                    "type": "array"
+                  },
+                  "numbers": {
+                    "items": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "phone_number_id": {
+                          "type": "string"
+                        },
+                        "variables": {
+                          "additionalProperties": {
+                            "type": "string"
+                          },
+                          "type": "object"
+                        }
+                      },
+                      "type": "object"
                     },
                     "type": "array"
                   },
@@ -16941,6 +16962,9 @@
                   "keyterms_auto_learn": {
                     "type": "boolean"
                   },
+                  "kind": {
+                    "type": "string"
+                  },
                   "max_concurrent": {
                     "type": "integer"
                   },
@@ -16953,6 +16977,24 @@
                   "notify_emails": {
                     "items": {
                       "type": "string"
+                    },
+                    "type": "array"
+                  },
+                  "numbers": {
+                    "items": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "phone_number_id": {
+                          "type": "string"
+                        },
+                        "variables": {
+                          "additionalProperties": {
+                            "type": "string"
+                          },
+                          "type": "object"
+                        }
+                      },
+                      "type": "object"
                     },
                     "type": "array"
                   },
@@ -19853,6 +19895,9 @@
                   "keyterms_auto_learn": {
                     "type": "boolean"
                   },
+                  "kind": {
+                    "type": "string"
+                  },
                   "max_concurrent": {
                     "type": "integer"
                   },
@@ -19865,6 +19910,24 @@
                   "notify_emails": {
                     "items": {
                       "type": "string"
+                    },
+                    "type": "array"
+                  },
+                  "numbers": {
+                    "items": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "phone_number_id": {
+                          "type": "string"
+                        },
+                        "variables": {
+                          "additionalProperties": {
+                            "type": "string"
+                          },
+                          "type": "object"
+                        }
+                      },
+                      "type": "object"
                     },
                     "type": "array"
                   },
@@ -20055,6 +20118,288 @@
                       "error": {
                         "code": "not_found",
                         "message": "no campaign cmp_01K79Q4T6W8XZ2B5D7F9H3JKMN"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v2/campaigns/{campaign_id}/numbers": {
+      "put": {
+        "operationId": "set_campaign_numbers",
+        "summary": "Set an incoming campaign's numbers",
+        "description": "An **incoming** campaign answers calls instead of making them. Create one with `\"kind\": \"inbound\"`, a `name` and an `agent_id`; set `campaign_id` to its id. Every call to one of its numbers is answered by its agent and counted in the campaign, with that number's `variables` given to the agent.\n\nThis adds numbers, or changes the variables of numbers already on it. Up to 500 a request, all or nothing; send more in several requests. Variables are text, up to 20 a number: names like `project` or `city` (lowercase letters, digits and `_`), values up to 500 characters. The caller's own number (`caller_number`, `called_number`, `customer_number`, `forwarded_from`) is always filled in by us, so those names are taken.\n\nWhile the campaign runs, a number added here is answered by its agent at once, moving from any other agent. A number belongs to one campaign at a time.",
+        "tags": [
+          "Campaigns"
+        ],
+        "parameters": [
+          {
+            "name": "campaign_id",
+            "in": "path",
+            "required": true,
+            "description": "The campaign's id (`cmp_…`).",
+            "schema": {
+              "type": "string"
+            },
+            "example": "cmp_01K79Q4T6W8XZ2B5D7F9H3JKMN"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "numbers": {
+                    "items": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "phone_number_id": {
+                          "type": "string"
+                        },
+                        "variables": {
+                          "additionalProperties": {
+                            "type": "string"
+                          },
+                          "type": "object"
+                        }
+                      },
+                      "type": "object"
+                    },
+                    "type": "array"
+                  }
+                },
+                "required": [
+                  "numbers"
+                ],
+                "type": "object"
+              },
+              "examples": {
+                "Set an incoming campaign's numbers": {
+                  "summary": "Set an incoming campaign's numbers",
+                  "value": {
+                    "numbers": [
+                      {
+                        "phone_number_id": "phn_01K9Q3A7C2E4G6J8M0P2R4T6V8",
+                        "variables": {
+                          "project": "Godrej Woods",
+                          "city": "Noida"
+                        }
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Numbers set",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "Numbers set": {
+                    "summary": "200 — numbers set",
+                    "value": {
+                      "object": "list",
+                      "has_more": false,
+                      "data": [
+                        {
+                          "phone_number_id": "phn_01K9Q3A7C2E4G6J8M0P2R4T6V8",
+                          "number": "+918045678901",
+                          "state": "ready",
+                          "provider": "plivo",
+                          "agent_id": "agt_01K2M4P7QRSTVWXYZ0A1B2C3",
+                          "variables": {
+                            "project": "Godrej Woods",
+                            "city": "Noida"
+                          },
+                          "added_at": "2026-12-12T07:30:00Z"
+                        }
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "In another campaign",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "In another campaign": {
+                    "summary": "409 — in another campaign",
+                    "value": {
+                      "error": {
+                        "code": "number_in_campaign",
+                        "message": "+918045678901 answers for campaign Diwali leads. Remove it from that campaign first.",
+                        "campaign": {
+                          "id": "cmp_01K7B0E3R5T7V9X1Z3B5D7F9GH",
+                          "name": "Diwali leads"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not one of your numbers",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "Not one of your numbers": {
+                    "summary": "404 — not one of your numbers",
+                    "value": {
+                      "error": {
+                        "code": "not_found",
+                        "message": "no phone number phn_01K9Q3A7C2E4G6J8M0P2R4T6V8"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "operationId": "list_campaign_numbers",
+        "summary": "List an incoming campaign's numbers",
+        "description": "Every number on an incoming campaign, with its variables, its state and the agent that answers it now. One page holds them all.",
+        "tags": [
+          "Campaigns"
+        ],
+        "parameters": [
+          {
+            "name": "campaign_id",
+            "in": "path",
+            "required": true,
+            "description": "The campaign's id (`cmp_…`).",
+            "schema": {
+              "type": "string"
+            },
+            "example": "cmp_01K79Q4T6W8XZ2B5D7F9H3JKMN"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Its numbers",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "Its numbers": {
+                    "summary": "200 — its numbers",
+                    "value": {
+                      "object": "list",
+                      "has_more": false,
+                      "data": [
+                        {
+                          "phone_number_id": "phn_01K9Q3A7C2E4G6J8M0P2R4T6V8",
+                          "number": "+918045678901",
+                          "state": "ready",
+                          "provider": "plivo",
+                          "agent_id": "agt_01K2M4P7QRSTVWXYZ0A1B2C3",
+                          "variables": {
+                            "project": "Godrej Woods",
+                            "city": "Noida"
+                          },
+                          "added_at": "2026-12-12T07:30:00Z"
+                        }
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not in this workspace",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "Not in this workspace": {
+                    "summary": "404 — not in this workspace",
+                    "value": {
+                      "error": {
+                        "code": "not_found",
+                        "message": "no campaign cmp_01K79Q4T6W8XZ2B5D7F9H3JKMN"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v2/campaigns/{campaign_id}/numbers/{phone_number_id}": {
+      "delete": {
+        "operationId": "remove_campaign_number",
+        "summary": "Remove a number from an incoming campaign",
+        "description": "Takes one number off an incoming campaign. Its calls stop counting in the campaign; the agent that answers it keeps answering it. To send its calls somewhere else, change the number's agent afterwards.",
+        "tags": [
+          "Campaigns"
+        ],
+        "parameters": [
+          {
+            "name": "campaign_id",
+            "in": "path",
+            "required": true,
+            "description": "The campaign's id (`cmp_…`).",
+            "schema": {
+              "type": "string"
+            },
+            "example": "cmp_01K79Q4T6W8XZ2B5D7F9H3JKMN"
+          },
+          {
+            "name": "phone_number_id",
+            "in": "path",
+            "required": true,
+            "description": "The phone number's id (`phn_…`).",
+            "schema": {
+              "type": "string"
+            },
+            "example": "phn_01K9Q3A7C2E4G6J8M0P2R4T6V8"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Removed",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "Removed": {
+                    "summary": "200 — removed",
+                    "value": {
+                      "phone_number_id": "phn_01K9Q3A7C2E4G6J8M0P2R4T6V8",
+                      "deleted": true
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not on this campaign",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "Not on this campaign": {
+                    "summary": "404 — not on this campaign",
+                    "value": {
+                      "error": {
+                        "code": "not_found",
+                        "message": "phone number phn_01K9Q3A7C2E4G6J8M0P2R4T6V8 is not on campaign cmp_01K79Q4T6W8XZ2B5D7F9H3JKMN"
                       }
                     }
                   }
@@ -20436,6 +20781,9 @@
                   },
                   "number": {
                     "type": "string"
+                  },
+                  "replace_existing": {
+                    "type": "boolean"
                   }
                 },
                 "required": [
@@ -20457,6 +20805,14 @@
                   "value": {
                     "connection_id": "tcn_01K9S3X6E9G4J7K0MPQRSTVWXY",
                     "number": "+918045671234"
+                  }
+                },
+                "Add a number from your Twilio account": {
+                  "summary": "Add a number from your Twilio account",
+                  "value": {
+                    "connection_id": "tcn_01K9T5Z8G1J6M9P2RSTVWXYZA3",
+                    "number": "+19015861615",
+                    "replace_existing": false
                   }
                 }
               }
@@ -20518,6 +20874,15 @@
                         "message": "Provider connection or number not found"
                       }
                     }
+                  },
+                  "The number isn't in that Twilio account": {
+                    "summary": "404 — the number isn't in that Twilio account",
+                    "value": {
+                      "error": {
+                        "code": "not_found",
+                        "message": "Provider connection or number not found"
+                      }
+                    }
                   }
                 }
               }
@@ -20543,6 +20908,16 @@
                       "error": {
                         "code": "conflict",
                         "message": "The number/account is already connected or the configuration version changed; refresh before retrying"
+                      }
+                    }
+                  },
+                  "Twilio sends it somewhere else now": {
+                    "summary": "409 — Twilio sends it somewhere else now",
+                    "value": {
+                      "error": {
+                        "code": "number_in_use",
+                        "in_use_by": "a TwiML app",
+                        "message": "+19015861615 answers calls with a TwiML app in Twilio. Adding it sends its incoming calls to your Mirai agent, and Twilio unlinks the TwiML app from the number: if you remove the number from Mirai later, link the app again in Twilio. Add it with replace_existing true to go ahead."
                       }
                     }
                   }
@@ -20736,6 +21111,134 @@
                       ],
                       "has_more": false,
                       "next_cursor": null
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v2/phone-numbers/bulk": {
+      "post": {
+        "operationId": "add_phone_numbers_bulk",
+        "summary": "Add numbers from your Tata Smartflo account",
+        "description": "Adds up to 500 numbers from a connected Tata Smartflo account in one request. Each is answered by `agent_id` and comes back `ready`. `connection_id` is your Tata Smartflo connection (`provider: smartflo` in [List Plivo connections](/api-reference/telephony/list-plivo-connections)), and each of `numbers` must be one [List numbers in your Plivo account](/api-reference/telephony/list-numbers-in-your-plivo-account) returned for it. Nothing changes in Smartflo: calls reach your agent once you point the number at your Voice Bot there.\n\nIt answers 200 even when some numbers fail. `numbers` holds the ones added (a number already here is updated, never added twice) and `errors` says, number by number, why the rest weren't. Send more than 500 in several requests. Only Tata Smartflo accounts take numbers this way for now; any other connection is a 400. Calls out from these numbers are coming soon.",
+        "tags": [
+          "Phone numbers"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "agent_id": {
+                    "description": "The agent to answer every one of them. Leave it out to add them without one.",
+                    "type": "string"
+                  },
+                  "connection_id": {
+                    "description": "A Tata Smartflo connection of yours.",
+                    "type": "string"
+                  },
+                  "numbers": {
+                    "description": "The numbers to add, at most 500.",
+                    "items": {
+                      "description": "An Indian number: +918012345678 (10 digits or 0 and 10 digits are read as +91).",
+                      "type": "string"
+                    },
+                    "maxItems": 500,
+                    "minItems": 1,
+                    "type": "array"
+                  }
+                },
+                "required": [
+                  "connection_id",
+                  "numbers"
+                ],
+                "type": "object"
+              },
+              "examples": {
+                "Add numbers from your Tata Smartflo account": {
+                  "summary": "Add numbers from your Tata Smartflo account",
+                  "value": {
+                    "connection_id": "tcn_01K9W7B1J4M8Q2S5TVWXYZBCD6",
+                    "numbers": [
+                      "+918000000012",
+                      "+918000000013",
+                      "+918000000099"
+                    ],
+                    "agent_id": "agt_01K2M4P7QRSTVWXYZ0A1B2C3"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Two added, one not in the account",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "Two added, one not in the account": {
+                    "summary": "200 — two added, one not in the account",
+                    "value": {
+                      "numbers": [
+                        {
+                          "id": "phn_01K9W8C2K5N9R3T6VWXYZCDEF7",
+                          "connection_id": "tcn_01K9W7B1J4M8Q2S5TVWXYZBCD6",
+                          "provider": "smartflo",
+                          "ownership": "customer",
+                          "number": "+918000000012",
+                          "agent_id": "agt_01K2M4P7QRSTVWXYZ0A1B2C3",
+                          "state": "ready",
+                          "connection_state": "verified",
+                          "version": 3,
+                          "webhook_url": "",
+                          "created_at": "2026-12-12T08:14:20.311902Z"
+                        },
+                        {
+                          "id": "phn_01K9W8C2K5N9R3T6VWXYZCDEF8",
+                          "connection_id": "tcn_01K9W7B1J4M8Q2S5TVWXYZBCD6",
+                          "provider": "smartflo",
+                          "ownership": "customer",
+                          "number": "+918000000013",
+                          "agent_id": "agt_01K2M4P7QRSTVWXYZ0A1B2C3",
+                          "state": "ready",
+                          "connection_state": "verified",
+                          "version": 3,
+                          "webhook_url": "",
+                          "created_at": "2026-12-12T08:14:20.318455Z"
+                        }
+                      ],
+                      "errors": [
+                        {
+                          "number": "+918000000099",
+                          "code": "not_found",
+                          "message": "+918000000099 isn't in this Tata Smartflo account."
+                        }
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Not a Tata Smartflo connection",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "Not a Tata Smartflo connection": {
+                    "summary": "400 — not a Tata Smartflo connection",
+                    "value": {
+                      "error": {
+                        "code": "invalid_request",
+                        "message": "Only Tata Smartflo connections can add numbers in bulk"
+                      }
                     }
                   }
                 }
@@ -22330,7 +22833,7 @@
       "get": {
         "operationId": "get_number_options",
         "summary": "Get number options",
-        "description": "What this workspace can do right now. `rentals_enabled` says whether you can rent; `managed_ready` turns true once your business verification is approved and your Mirai number account is set up. `verification_source` says whose verification you rent under: `workspace` (this workspace's own) or `account` (a sub-workspace without its own uses your account's approved one); `null` until one is ready. `mirai_terms` are the rental terms in paise: `amount_paise: 150000` is ₹1,500 every `term_months: 3`, with no setup fee and call minutes billed separately. `shared_test` is Mirai's shared test number.\n\n`catalog` lists the number types this workspace can rent from Mirai, in display order, each with its own price: `landline`, and `mobile` where Mirai has switched mobile numbers on for the workspace. If `mobile` isn't listed, you can't rent one yet. An API that predates number types leaves `catalog` out; renting is then landline only, at `mirai_terms`.\n\n`rental_wallet` says what your wallet can pay for: `live`, or `test_credit` for a workspace still on test credit. Test credit can't rent a number: a quote there answers 409 `live_wallet_required`.\n\n`sip` is there only when your workspace can connect its own SIP trunk. It is what to give your carrier: our SIP `address` and `port` and the `transports` we take, the `signalling_ips` and `media_ips` to allow, the `media_ports` range (UDP) and the `codecs` we speak, plus the `number_formats` a trunk may use. `outbound` is where our calls to your carrier come from (`signalling_ips`, `port`, `media_ips`, `media_ports`): put its `signalling_ips` on your SIP trunk's IP access list. Each SIP trunk says its own `outbound` too.",
+        "description": "What this workspace can do right now. `rentals_enabled` says whether you can rent; `managed_ready` turns true once your business verification is approved and your Mirai number account is set up. `verification_source` says whose verification you rent under: `workspace` (this workspace's own) or `account` (a sub-workspace without its own uses your account's approved one); `null` until one is ready. `mirai_terms` are the rental terms in paise: `amount_paise: 150000` is ₹1,500 every `term_months: 3`, with no setup fee and call minutes billed separately. `shared_test` is Mirai's shared test number.\n\n`catalog` lists the number types this workspace can rent from Mirai, in display order, each with its own price: `landline`, and `mobile` where Mirai has switched mobile numbers on for the workspace. If `mobile` isn't listed, you can't rent one yet. An API that predates number types leaves `catalog` out; renting is then landline only, at `mirai_terms`.\n\n`rental_wallet` says what your wallet can pay for: `live`, or `test_credit` for a workspace still on test credit. Test credit can't rent a number: a quote there answers 409 `live_wallet_required`.\n\n`sip` is there only when your workspace can connect its own SIP trunk. It is what to give your carrier: our SIP `address` and `port` and the `transports` we take, the `signalling_ips` and `media_ips` to allow, the `media_ports` range (UDP) and the `codecs` we speak, plus the `number_formats` a trunk may use. `outbound` is where our calls to your carrier come from (`signalling_ips`, `port`, `media_ips`, `media_ports`): put its `signalling_ips` on your SIP trunk's IP access list. Each SIP trunk says its own `outbound` too.\n\n`twilio: true` means you can connect your own Twilio account (*Connect your Twilio account*); `false` or left out, you can't.",
         "tags": [
           "Telephony"
         ],
@@ -22444,6 +22947,55 @@
                           "media_ports": "20000-29999"
                         }
                       }
+                    }
+                  },
+                  "Twilio accounts on for this workspace": {
+                    "summary": "200 — Twilio accounts on for this workspace",
+                    "value": {
+                      "countries": [
+                        "IN"
+                      ],
+                      "inventory_enabled": true,
+                      "managed_ready": true,
+                      "onboarding_enabled": true,
+                      "provider": "plivo",
+                      "rentals_enabled": true,
+                      "sip": {
+                        "address": "sip-in1.voice.miraiminds.co",
+                        "port": 5080,
+                        "transports": [
+                          "udp",
+                          "tcp"
+                        ],
+                        "signalling_ips": [
+                          "154.221.33.210"
+                        ],
+                        "media_ips": [
+                          "154.221.33.210"
+                        ],
+                        "media_ports": "20000-29999",
+                        "codecs": [
+                          "PCMU",
+                          "PCMA"
+                        ],
+                        "number_formats": [
+                          "e164",
+                          "e164_digits",
+                          "national",
+                          "local"
+                        ],
+                        "outbound": {
+                          "signalling_ips": [
+                            "154.221.33.210"
+                          ],
+                          "port": 5080,
+                          "media_ips": [
+                            "154.221.33.210"
+                          ],
+                          "media_ports": "20000-29999"
+                        }
+                      },
+                      "twilio": true
                     }
                   }
                 }
@@ -22578,7 +23130,7 @@
       "get": {
         "operationId": "get_business_verification",
         "summary": "Get business details",
-        "description": "Your workspace's business details, saved once and reused for every number application so you don't type them again, and for each number type whether you can rent one now. Only the typed details are saved. Documents are uploaded with each application and never stored.\n\n`details_source` says where the details come from: `saved` (yours), `company_profile` (read-only defaults from going live, not saved yet), `account` (a sub-workspace without its own sees its account's; `editable` is false) or `none`. `id` and `version` are your saved record's: `null` and `0` before the first save.\n\nEach `number_types` entry has a `state`: `verified` (you can rent now), `finishing`, `in_review`, `action_needed`, `not_started` or `unavailable` (not offered to this workspace). `missing` lists what is still needed.\n\nA mobile number needs nothing from you. It is issued under Mirai's own verification, so where mobile numbers are on for your workspace its entry is `verified` with `verification_source: mirai`, whatever you have saved. Elsewhere it is `unavailable`.",
+        "description": "Your workspace's business details, saved once and reused for every number application so you don't type them again, and for each number type whether you can rent one now. The documents you submit with an application are kept, encrypted, so you never upload them again; `documents` lists them (names and sizes only). `state` is your verification as a whole: `not_started`, `in_review`, `action_needed` or `verified`.\n\n`details_source` says where the details come from: `saved` (yours), `company_profile` (read-only defaults from going live, not saved yet), `account` (a sub-workspace without its own sees its account's; `editable` is false) or `none`. `id` and `version` are your saved record's: `null` and `0` before the first save.\n\nEach `number_types` entry has a `state`: `verified` (you can rent now), `finishing`, `in_review`, `action_needed`, `not_started` or `unavailable` (not offered to this workspace). `missing` lists what is still needed.\n\nA mobile number needs nothing from you. It is issued under Mirai's own verification, so where mobile numbers are on for your workspace its entry is `verified` with `verification_source: mirai`, whatever you have saved. Elsewhere it is `unavailable`.",
         "tags": [
           "Telephony"
         ],
@@ -22627,6 +23179,15 @@
                           "verification_source": null,
                           "missing": []
                         }
+                      ],
+                      "state": "in_review",
+                      "documents": [
+                        {
+                          "doc_type": "3b6f0d2a-8c41-4e7b-a5d9-1f2e3c4b5a60",
+                          "file_name": "gst-certificate.pdf",
+                          "size_bytes": 248113,
+                          "uploaded_at": "2026-11-30T09:12:00Z"
+                        }
                       ]
                     }
                   },
@@ -22668,6 +23229,15 @@
                           "onboarding_id": "",
                           "verification_source": "mirai",
                           "missing": []
+                        }
+                      ],
+                      "state": "in_review",
+                      "documents": [
+                        {
+                          "doc_type": "3b6f0d2a-8c41-4e7b-a5d9-1f2e3c4b5a60",
+                          "file_name": "gst-certificate.pdf",
+                          "size_bytes": 248113,
+                          "uploaded_at": "2026-11-30T09:12:00Z"
                         }
                       ]
                     }
@@ -22714,6 +23284,15 @@
                           "verification_source": null,
                           "missing": []
                         }
+                      ],
+                      "state": "in_review",
+                      "documents": [
+                        {
+                          "doc_type": "3b6f0d2a-8c41-4e7b-a5d9-1f2e3c4b5a60",
+                          "file_name": "gst-certificate.pdf",
+                          "size_bytes": 248113,
+                          "uploaded_at": "2026-11-30T09:12:00Z"
+                        }
                       ]
                     }
                   }
@@ -22726,7 +23305,7 @@
       "put": {
         "operationId": "save_business_verification",
         "summary": "Save business details",
-        "description": "Saves your business details once, to reuse for every number application. Documents are not part of this record and are never stored.\n\n**Replace every value below with your own.** Send `version` `0` for the first save, then the `version` you last read. Send every field: `entity_type` (`company`, `llp`, `partnership` or `proprietorship`), `legal_name`, `email`, `address_line1`, `city`, `state` and `postal_code` are required; the rest may be empty. PAN and GSTIN are upper-cased, and a GSTIN must contain the PAN (a GSTIN alone fills the PAN in). `phone` is an India mobile, saved as +91 and ten digits.\n\nA field the API can't accept is 400 naming it (`details.<field>: what is wrong`). If someone saved since you read it, the answer is 409 `conflict`: read it again and retry. A sub-workspace that saves here gets its own record.",
+        "description": "Saves your business details once, to reuse for every number application. Documents are not part of this route: they come with an application and are then kept, encrypted, for the next one.\n\n**Replace every value below with your own.** Send `version` `0` for the first save, then the `version` you last read. Send every field: `entity_type` (`company`, `llp`, `partnership` or `proprietorship`), `legal_name`, `email`, `address_line1`, `city`, `state` and `postal_code` are required; the rest may be empty. PAN and GSTIN are upper-cased, and a GSTIN must contain the PAN (a GSTIN alone fills the PAN in). `phone` is an India mobile, saved as +91 and ten digits.\n\nA field the API can't accept is 400 naming it (`details.<field>: what is wrong`). If someone saved since you read it, the answer is 409 `conflict`: read it again and retry. A sub-workspace that saves here gets its own record.",
         "tags": [
           "Telephony"
         ],
@@ -22863,6 +23442,15 @@
                           "verification_source": null,
                           "missing": []
                         }
+                      ],
+                      "state": "in_review",
+                      "documents": [
+                        {
+                          "doc_type": "3b6f0d2a-8c41-4e7b-a5d9-1f2e3c4b5a60",
+                          "file_name": "gst-certificate.pdf",
+                          "size_bytes": 248113,
+                          "uploaded_at": "2026-11-30T09:12:00Z"
+                        }
                       ]
                     }
                   }
@@ -22899,6 +23487,89 @@
                       "error": {
                         "code": "conflict",
                         "message": "The business details changed since you loaded them. Reload and try again."
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v2/business-verification/documents": {
+      "delete": {
+        "operationId": "delete_business_documents",
+        "summary": "Delete saved documents",
+        "description": "Deletes the documents we keep from your applications. Your verification and your saved details stay as they are; the next application asks for the files again. The answer is your business verification, as [Get business verification](/api-reference/telephony/get-business-verification) returns it.\n\nWhile an application is being submitted the answer is 409 `verification_in_progress`: try again in a minute.",
+        "tags": [
+          "Telephony"
+        ],
+        "responses": {
+          "200": {
+            "description": "Deleted",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "Deleted": {
+                    "summary": "200 — deleted",
+                    "value": {
+                      "id": "bkv_01K9N2P5R8T1W4Y7B0D3G6J9M2",
+                      "version": 2,
+                      "details": {
+                        "entity_type": "company",
+                        "legal_name": "Mirai Motors Private Limited",
+                        "pan": "AAACM1234A",
+                        "gstin": "27AAACM1234A1Z5",
+                        "registration_number": "U34100PN2019PTC123456",
+                        "email": "accounts@example.com",
+                        "phone": "+919876543210",
+                        "address_line1": "4th Floor, Example House, 12 MG Road",
+                        "address_line2": "Camp",
+                        "city": "Pune",
+                        "state": "Maharashtra",
+                        "postal_code": "411001",
+                        "signatory_name": "Asha Rao"
+                      },
+                      "details_source": "saved",
+                      "editable": true,
+                      "number_types": [
+                        {
+                          "type": "landline",
+                          "state": "in_review",
+                          "provider_state": "submitted",
+                          "onboarding_id": "tbo_01K9N4R7T0W3Y6B9D2G5J8M1P4",
+                          "verification_source": null,
+                          "missing": []
+                        },
+                        {
+                          "type": "mobile",
+                          "state": "unavailable",
+                          "provider_state": "",
+                          "onboarding_id": "",
+                          "verification_source": null,
+                          "missing": []
+                        }
+                      ],
+                      "state": "in_review",
+                      "documents": []
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "An application is being submitted",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "An application is being submitted": {
+                    "summary": "409 — an application is being submitted",
+                    "value": {
+                      "error": {
+                        "code": "verification_in_progress",
+                        "message": "Your verification is being submitted right now. Try again in a minute."
                       }
                     }
                   }
@@ -23020,7 +23691,7 @@
       "post": {
         "operationId": "submit_number_verification",
         "summary": "Submit business verification",
-        "description": "Sends your business details and documents to Plivo for review. It doesn't buy a number or charge your wallet. The documents go to Plivo; Mirai doesn't keep a copy.\n\n**Replace every value below with your own.** The example document is a placeholder. Give one `documents` entry per item in [Get verification requirements](/api-reference/telephony/get-verification-requirements) (at most four), with that item's `document_type_id` and its `required_fields` in `data_fields`. Where `proof_required` is true, attach the file as `content_base64` (PDF, JPEG or PNG, 5 MB each) with a `file_name` whose extension matches.\n\n`consent: true` confirms you're authorised to submit these for your business. `version` is `0` for a first application, otherwise the current one from [Get business verification](/api-reference/telephony/get-business-verification).\n\n`request_id` is a unique id you choose. If the request is cut off, send exactly the same body again with the same `request_id`: it returns the application without uploading twice. Only a `submission_failed` or `rejected` application can be corrected, with a new `request_id` and all documents again.\n\nAnswers 202 with the application. Plivo's review takes time; check on it with [Refresh business verification](/api-reference/telephony/refresh-business-verification).",
+        "description": "Sends your business details and documents to Plivo for review. It doesn't buy a number or charge your wallet. We keep the documents encrypted and reuse them for your next application.\n\n**Replace every value below with your own.** The example document is a placeholder. Give one `documents` entry per item in [Get verification requirements](/api-reference/telephony/get-verification-requirements) (at most four), with that item's `document_type_id` and its `required_fields` in `data_fields`. Where `proof_required` is true, attach the file as `content_base64` (PDF, JPEG or PNG, 5 MB each) with a `file_name` whose extension matches. To reuse a document you already sent (listed in [Get business verification](/api-reference/telephony/get-business-verification) → `documents`), send `\"stored\": true` instead of the file: no `file_name` or `content_base64`.\n\n`consent: true` confirms you're authorised to submit these for your business. `version` is `0` for a first application, otherwise the current one from [Get business verification](/api-reference/telephony/get-business-verification).\n\n`request_id` is a unique id you choose. If the request is cut off, send exactly the same body again with the same `request_id`: it returns the application without uploading twice. Only a `submission_failed` or `rejected` application can be corrected, with a new `request_id` and all documents again.\n\nAnswers 202 with the application. Plivo's review takes time; check on it with [Refresh business verification](/api-reference/telephony/refresh-business-verification).",
         "tags": [
           "Telephony"
         ],
@@ -23080,11 +23751,17 @@
                               },
                               "type": "object"
                             },
+                            "doc_type": {
+                              "type": "string"
+                            },
                             "document_type_id": {
                               "type": "string"
                             },
                             "file_name": {
                               "type": "string"
+                            },
+                            "stored": {
+                              "type": "boolean"
                             }
                           },
                           "type": "object"
@@ -24305,6 +24982,44 @@
                       "inbound_sources"
                     ],
                     "type": "object"
+                  },
+                  "smartflo": {
+                    "additionalProperties": false,
+                    "description": "Your Tata Tele Smartflo account's API token (provider smartflo). Write-only.",
+                    "properties": {
+                      "api_token": {
+                        "description": "An API token from Smartflo: API Connect → API Tokens → Add API Token (90 days is easiest; make one just for Mirai). Mirai renews it before it runs out.",
+                        "maxLength": 4096,
+                        "type": "string",
+                        "writeOnly": true
+                      }
+                    },
+                    "required": [
+                      "api_token"
+                    ],
+                    "type": "object"
+                  },
+                  "twilio": {
+                    "additionalProperties": false,
+                    "description": "Your Twilio account's credentials, from the Twilio console (provider twilio). Write-only.",
+                    "properties": {
+                      "account_sid": {
+                        "description": "Your Twilio Account SID.",
+                        "pattern": "^AC[0-9a-f]{32}$",
+                        "type": "string"
+                      },
+                      "auth_token": {
+                        "description": "Your Twilio Auth Token.",
+                        "maxLength": 256,
+                        "type": "string",
+                        "writeOnly": true
+                      }
+                    },
+                    "required": [
+                      "account_sid",
+                      "auth_token"
+                    ],
+                    "type": "object"
                   }
                 },
                 "required": [
@@ -24341,6 +25056,17 @@
                       "password": "REPLACE_WITH_YOUR_TRUNK_PASSWORD"
                     }
                   }
+                },
+                "Connect your Twilio account": {
+                  "summary": "Connect your Twilio account",
+                  "value": {
+                    "provider": "twilio",
+                    "name": "Twilio",
+                    "twilio": {
+                      "account_sid": "ACXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX",
+                      "auth_token": "REPLACE_WITH_YOUR_TWILIO_AUTH_TOKEN"
+                    }
+                  }
                 }
               }
             }
@@ -24363,6 +25089,55 @@
                       "state": "verified",
                       "version": 1,
                       "created_at": "2026-10-09T07:00:48.551062Z"
+                    }
+                  },
+                  "Connected, a trial account with India off": {
+                    "summary": "201 — connected, a trial account with India off",
+                    "value": {
+                      "id": "tcn_01K9T5Z8G1J6M9P2RSTVWXYZA3",
+                      "provider": "twilio",
+                      "ownership": "customer",
+                      "account_id": "tcn_01K9T5Z8G1J6M9P2RSTVWXYZA3",
+                      "name": "Twilio",
+                      "state": "verified",
+                      "version": 1,
+                      "created_at": "2026-12-11T06:40:12.338071Z",
+                      "twilio": {
+                        "account_sid_last4": "9a3f",
+                        "domain": "mirai-3f9a1c7e5b2d4a60.pstn.twilio.com",
+                        "account_type": "trial",
+                        "india_calls": "off",
+                        "notices": [
+                          "This is a Twilio trial account: your agent can call, and be called by, only phone numbers verified in your Twilio account.",
+                          "Twilio plays its trial message at the start of every call until you upgrade.",
+                          "Twilio ends trial calls after 10 minutes. Upgrade in Twilio to remove these limits.",
+                          "Turn on India in Twilio → Voice → Settings → Geo permissions so your agent can call Indian numbers."
+                        ]
+                      },
+                      "sip": {
+                        "host": "mirai-3f9a1c7e5b2d4a60.pstn.singapore.twilio.com",
+                        "port": 5060,
+                        "transport": "udp",
+                        "number_format": "e164",
+                        "transfer": {
+                          "sip_refer": false
+                        },
+                        "blocked_sources": [],
+                        "activity": {
+                          "last_inbound": null,
+                          "last_outbound": null
+                        },
+                        "outbound": {
+                          "signalling_ips": [
+                            "154.221.33.210"
+                          ],
+                          "port": 5080,
+                          "media_ips": [
+                            "154.221.33.210"
+                          ],
+                          "media_ports": "20000-29999"
+                        }
+                      }
                     }
                   }
                 }
@@ -24400,6 +25175,15 @@
                         "message": "SIP trunks are not available for this workspace"
                       }
                     }
+                  },
+                  "Twilio accounts aren't on for this workspace": {
+                    "summary": "400 — Twilio accounts aren't on for this workspace",
+                    "value": {
+                      "error": {
+                        "code": "provider_unavailable",
+                        "message": "Twilio accounts are not available for this workspace"
+                      }
+                    }
                   }
                 }
               }
@@ -24416,6 +25200,60 @@
                       "error": {
                         "code": "conflict",
                         "message": "The number/account is already connected or the configuration version changed; refresh before retrying"
+                      }
+                    }
+                  },
+                  "Connected in another workspace": {
+                    "summary": "409 — connected in another workspace",
+                    "value": {
+                      "error": {
+                        "code": "conflict",
+                        "message": "This Twilio account is already connected to another Mirai workspace. Delete it there first, then connect it here."
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Twilio refused the credentials",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "Twilio refused the credentials": {
+                    "summary": "422 — Twilio refused the credentials",
+                    "value": {
+                      "error": {
+                        "code": "twilio_credentials",
+                        "message": "Twilio didn't accept this Account SID and Auth Token."
+                      }
+                    }
+                  },
+                  "The account can't use SIP trunking yet": {
+                    "summary": "422 — the account can't use SIP trunking yet",
+                    "value": {
+                      "error": {
+                        "code": "twilio_upgrade_required",
+                        "message": "Twilio needs an upgraded account for SIP trunking. Upgrade in Twilio, then connect again."
+                      }
+                    }
+                  },
+                  "Twilio refused to set up the trunk": {
+                    "summary": "422 — Twilio refused to set up the trunk",
+                    "value": {
+                      "error": {
+                        "code": "twilio_rejected",
+                        "message": "Twilio refused the change: Trunk limit reached."
+                      }
+                    }
+                  },
+                  "The account is suspended or closed": {
+                    "summary": "422 — the account is suspended or closed",
+                    "value": {
+                      "error": {
+                        "code": "twilio_account_inactive",
+                        "message": "This Twilio account is suspended or closed."
                       }
                     }
                   }
@@ -24707,7 +25545,7 @@
       "patch": {
         "operationId": "disable_telephony_connection",
         "summary": "Disable Plivo connection",
-        "description": "Stops new calls through this Plivo account (or SIP trunk); calls already running finish normally. `state` must be `disabled` and `version` the connection's current one. To turn it back on, use [Verify Plivo connection](/api-reference/telephony/verify-plivo-connection).",
+        "description": "Stops new calls through this Plivo account (or SIP trunk); calls already running finish normally. `state` must be `disabled` and `version` the connection's current one. To turn it back on, use [Verify Plivo connection](/api-reference/telephony/verify-plivo-connection). On a Twilio account only `state` and `sip.transfer.sip_refer` can change (400 otherwise).",
         "tags": [
           "Telephony"
         ],
@@ -24820,6 +25658,22 @@
                         "type": "string"
                       }
                     },
+                    "type": "object"
+                  },
+                  "smartflo": {
+                    "additionalProperties": false,
+                    "description": "Your Tata Tele Smartflo account's API token (provider smartflo). Write-only.",
+                    "properties": {
+                      "api_token": {
+                        "description": "An API token from Smartflo: API Connect → API Tokens → Add API Token (90 days is easiest; make one just for Mirai). Mirai renews it before it runs out.",
+                        "maxLength": 4096,
+                        "type": "string",
+                        "writeOnly": true
+                      }
+                    },
+                    "required": [
+                      "api_token"
+                    ],
                     "type": "object"
                   },
                   "state": {
@@ -24952,7 +25806,7 @@
       "delete": {
         "operationId": "delete_telephony_connection",
         "summary": "Delete a connection",
-        "description": "Deletes a Plivo account or SIP trunk you connected. Delete its numbers first (*Phone numbers → Delete a number*): while it has any, it answers 409 `connection_in_use` with their count in `numbers`. No body.\n\nThe saved credentials (the Plivo Auth Token, the trunk password) are erased at once, a trunk's carrier addresses are no longer let in, and the connection is gone from [List Plivo connections](/api-reference/telephony/list-plivo-connections) (404 from then on). The same Plivo account can be connected again later, here or in another workspace. Calls it carried keep their history. Nothing changes at Plivo or your carrier. The account Mirai runs for your rented numbers can't be deleted (400 `not_supported`).",
+        "description": "Deletes a Plivo account, SIP trunk or Twilio account you connected. Delete its numbers first (*Phone numbers → Delete a number*): while it has any, it answers 409 `connection_in_use` with their count in `numbers`. No body.\n\nThe saved credentials (the Plivo Auth Token, the trunk password) are erased at once, a trunk's carrier addresses are no longer let in, and the connection is gone from [List Plivo connections](/api-reference/telephony/list-plivo-connections) (404 from then on). The same Plivo account can be connected again later, here or in another workspace. Calls it carried keep their history. Nothing changes at Plivo or your carrier. The account Mirai runs for your rented numbers can't be deleted (400 `not_supported`).",
         "tags": [
           "Telephony"
         ],
@@ -25031,7 +25885,7 @@
       "get": {
         "operationId": "discover_phone_numbers",
         "summary": "List numbers in your Plivo account",
-        "description": "The voice numbers this Plivo account owns, 20 at a time. Read-only: nothing changes in Plivo. Bring one over with [Import a Plivo number](/api-reference/phone-numbers/import-a-plivo-number).\n\n`application` is the voice routing a number already has in Plivo; turning on incoming calls later replaces it, only if you confirm. A number with `sms_enabled` or `mms_enabled` can be imported but not turned on for calls.",
+        "description": "The voice numbers this Plivo account owns, 20 at a time. Read-only: nothing changes in Plivo. Bring one over with [Import a Plivo number](/api-reference/phone-numbers/import-a-plivo-number).\n\n`application` is the voice routing a number already has in Plivo; turning on incoming calls later replaces it, only if you confirm. A number with `sms_enabled` or `mms_enabled` can be imported but not turned on for calls.\n\nWith a Twilio account's id (`{{twilio_connection_id}}`) it lists the account's numbers from any country. `in_use` is true when Twilio sends the number's calls somewhere else now, and `in_use_by` says where: `a voice URL`, `a TwiML app` or `another SIP trunk`. Adding one of those needs `replace_existing: true` (*Phone numbers → Add a number from your Twilio account*). A number with `voice_enabled: false` can't take calls.",
         "tags": [
           "Telephony"
         ],
@@ -25055,6 +25909,29 @@
               "type": "string"
             },
             "example": "20"
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "maximum": 500,
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "refresh",
+            "required": false,
+            "schema": {
+              "description": "1 reads a Tata Smartflo account's numbers from Smartflo again first.",
+              "enum": [
+                "0",
+                "1"
+              ],
+              "type": "string"
+            }
           }
         ],
         "responses": {
@@ -25074,6 +25951,35 @@
                           "mms_enabled": false,
                           "application": "/v1/Account/MAXXXXXXXXXXXXXXXXXX/Application/29871234567890123/",
                           "region": "Karnataka, INDIA"
+                        }
+                      ],
+                      "has_more": false,
+                      "next_cursor": null
+                    }
+                  },
+                  "A Twilio account's numbers": {
+                    "summary": "200 — a Twilio account's numbers",
+                    "value": {
+                      "data": [
+                        {
+                          "number": "+19015861615",
+                          "voice_enabled": true,
+                          "sms_enabled": true,
+                          "mms_enabled": false,
+                          "application": "",
+                          "region": "TN, US",
+                          "in_use": false,
+                          "in_use_by": ""
+                        },
+                        {
+                          "number": "+14155550100",
+                          "voice_enabled": true,
+                          "sms_enabled": false,
+                          "mms_enabled": false,
+                          "application": "AP0f3c9a1e2b7d4c6e8a0b2d4f6a8c0e2b",
+                          "region": "CA, US",
+                          "in_use": true,
+                          "in_use_by": "a TwiML app"
                         }
                       ],
                       "has_more": false,
@@ -25127,7 +26033,7 @@
       "post": {
         "operationId": "verify_telephony_connection",
         "summary": "Verify Plivo connection",
-        "description": "Checks the saved credentials with Plivo again and, if they still work, turns the connection on. Use it to re-enable a disabled connection. On a SIP trunk there is nothing to check with a provider: it turns the trunk back on. No body.",
+        "description": "Checks the saved credentials with Plivo again and, if they still work, turns the connection on. Use it to re-enable a disabled connection. On a SIP trunk there is nothing to check with a provider: it turns the trunk back on. On a Twilio account it asks Twilio again and reads `account_type`, `india_calls` and `notices` afresh; an Auth Token you changed at Twilio answers 422 `twilio_credentials` (delete the connection and connect again with the new token). No body.",
         "tags": [
           "Telephony"
         ],
@@ -35156,6 +36062,12 @@
               "tool",
               "off"
             ],
+            "type": "string"
+          },
+          "topic": {
+            "default": "",
+            "description": "What each call is about, for example the project a lead enquired about. Every knowledge search on the call reads it before the caller's words, so a question that does not name it (\"what's the price?\") finds that project's passages. Up to 200 characters, and it may use {{variable}} placeholders filled from the call's variables when the call starts, for example \"{{project_name}}, {{area}}, {{city}}\". A variable the call does not carry is left out, together with the comma or dash it would leave behind. Empty or null (the default) searches with the caller's words alone, and the agent then has no topic key. A PATCH of the knowledge block without it removes it.",
+            "maxLength": 200,
             "type": "string"
           }
         },
