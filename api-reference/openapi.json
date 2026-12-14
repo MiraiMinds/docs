@@ -1199,6 +1199,12 @@
                             ],
                             "type": "string"
                           },
+                          "tts_speed": {
+                            "description": "How fast the agent speaks, as a percent of the voice's normal pace (100 when not set): 115 is 15% quicker, 90 is 10% slower, the pitch unchanged. Every voice and every call of this agent, the opening line included; not on realtime sessions. A whole number from 80 to 130; a JSON number or its digits as a string.",
+                            "maximum": 130,
+                            "minimum": 80,
+                            "type": "integer"
+                          },
                           "turn_bc_choice": {
                             "description": "With adaptive interruptions: on, the turn model chooses the short word the agent says while the caller pauses (\"जी\", \"हाँ\"). shadow: asks and logs, and says today's word.",
                             "enum": [
@@ -6292,6 +6298,9 @@
                     },
                     "type": "object"
                   },
+                  "hold": {
+                    "type": "string"
+                  },
                   "instruction": {
                     "type": "string"
                   },
@@ -7965,7 +7974,7 @@
                   },
                   "model": {
                     "default": "gemini-3.8-flash",
-                    "description": "The model that drafts: gemini-3.8-flash (Gemini 3.8 Flash), claude-opus-5.5 (Claude Opus 5.5) or gpt-6-sol (GPT-6 Sol). Each is charged at the provider's cost plus 20% (its published per-token rates when the provider reports no cost). Omitted: gemini-3.8-flash.",
+                    "description": "The model that drafts: gemini-3.8-flash (Gemini 3.8 Flash), claude-opus-5.5 (Claude Opus 5.5) or gpt-6-sol (GPT-6 Sol). Each is charged at its published per-token rates. Omitted: gemini-3.8-flash.",
                     "enum": [
                       "gemini-3.8-flash",
                       "claude-opus-5.5",
@@ -10123,7 +10132,7 @@
                               "whisper": {
                                 "type": "boolean",
                                 "default": false,
-                                "description": "When the person answers, they first hear a one-line brief the agent writes (the caller's name, company and need) before joining, and the caller hears a short line as they join. Off: they join straight away."
+                                "description": "When the person answers and says hello, they first hear a ten-second summary the agent writes in the transfer (the caller's name, what they want, their mood and language), and the caller hears a short line as they join. Off: they still hear a summary of the call written for them, and the agent introduces them to the caller."
                               }
                             }
                           },
@@ -25925,7 +25934,7 @@
             "name": "refresh",
             "required": false,
             "schema": {
-              "description": "1 reads a Tata Smartflo account's numbers from Smartflo again first.",
+              "description": "1 reads a Tata Smartflo account's numbers from Smartflo again, in the background (refreshing true until it is done).",
               "enum": [
                 "0",
                 "1"
@@ -31409,7 +31418,7 @@
           },
           "features": {
             "additionalProperties": false,
-            "description": "The switches this agent sets, as the worker reads them: every value a string (call_budget_secs as its digits). Always returned: {} when there are none, including on agents saved before the field existed.",
+            "description": "The switches this agent sets, as the worker reads them: every value a string (call_budget_secs and tts_speed as their digits). Always returned: {} when there are none, including on agents saved before the field existed.",
             "properties": {
               "call_budget_secs": {
                 "description": "How long this agent's calls usually last, in seconds, as digits.",
@@ -31457,6 +31466,11 @@
                   "on",
                   "llm"
                 ],
+                "type": "string"
+              },
+              "tts_speed": {
+                "description": "How fast the agent speaks, as a percent of the voice's normal pace, as its digits (\"115\" is 15% quicker); absent when not set (the normal pace).",
+                "pattern": "^[0-9]+$",
                 "type": "string"
               },
               "turn_bc_choice": {
@@ -32192,6 +32206,12 @@
                 ],
                 "type": "string"
               },
+              "tts_speed": {
+                "description": "How fast the agent speaks, as a percent of the voice's normal pace (100 when not set): 115 is 15% quicker, 90 is 10% slower, the pitch unchanged. Every voice and every call of this agent, the opening line included; not on realtime sessions. A whole number from 80 to 130; a JSON number or its digits as a string.",
+                "maximum": 130,
+                "minimum": 80,
+                "type": "integer"
+              },
               "turn_bc_choice": {
                 "description": "With adaptive interruptions: on, the turn model chooses the short word the agent says while the caller pauses (\"जी\", \"हाँ\"). shadow: asks and logs, and says today's word.",
                 "enum": [
@@ -32874,6 +32894,12 @@
                 ],
                 "type": "string"
               },
+              "tts_speed": {
+                "description": "How fast the agent speaks, as a percent of the voice's normal pace (100 when not set): 115 is 15% quicker, 90 is 10% slower, the pitch unchanged. Every voice and every call of this agent, the opening line included; not on realtime sessions. A whole number from 80 to 130; a JSON number or its digits as a string.",
+                "maximum": 130,
+                "minimum": 80,
+                "type": "integer"
+              },
               "turn_bc_choice": {
                 "description": "With adaptive interruptions: on, the turn model chooses the short word the agent says while the caller pauses (\"जी\", \"हाँ\"). shadow: asks and logs, and says today's word.",
                 "enum": [
@@ -33524,8 +33550,13 @@
               "billing_block_secs": {
                 "type": "integer"
               },
+              "bridged_secs": {
+                "description": "Of human_secs, the seconds after the agent left the call (a takeover with ai leave): Mirai only connected the caller and the person, and that time is billed at the line rate only. Present only on such a call.",
+                "minimum": 0,
+                "type": "integer"
+              },
               "human_per_min_inr": {
-                "description": "The per-minute rate of the time a person held the call: the call's own rate.",
+                "description": "The per-minute rate of the time a person held the call: the call's own rate. Absent when the agent left the call as the person joined (ai leave): that time has no voice charge.",
                 "minimum": 0,
                 "type": "number"
               },
@@ -33545,7 +33576,7 @@
                 "type": "integer"
               },
               "legs": {
-                "description": "The inbound phone legs of the people who took the call over, each at the call's line rate and billing block (zero on your own telephony or trunk).",
+                "description": "The inbound phone legs of the people who took the call over, each at the call's line rate and billing block (zero on your own telephony or trunk). After the agent left (ai leave) on a plan whose voice rate includes the line, one more entry with side caller is the caller's own line for bridged_secs.",
                 "items": {
                   "properties": {
                     "amount_inr": {
@@ -33557,6 +33588,13 @@
                       "type": "integer"
                     },
                     "handoff_id": {
+                      "type": "string"
+                    },
+                    "side": {
+                      "description": "caller: the caller's own line while Mirai connected them to the person after the agent left. Absent: the person's call.",
+                      "enum": [
+                        "caller"
+                      ],
                       "type": "string"
                     },
                     "telco_per_min_inr": {
@@ -33662,6 +33700,13 @@
             "description": "Every live human takeover armed on the call, oldest first. Present only when there was one.",
             "items": {
               "properties": {
+                "ai": {
+                  "description": "leave: the agent left the call once the person joined. Absent when the agent stayed on, paused.",
+                  "enum": [
+                    "leave"
+                  ],
+                  "type": "string"
+                },
                 "connect": {
                   "properties": {
                     "dial": {
@@ -33781,6 +33826,10 @@
             "description": "Who held the floor when, in milliseconds from the start of the conversation. Present only on a call a person took over.",
             "items": {
               "properties": {
+                "ai_left": {
+                  "description": "true on a person's part after the agent left the call (a takeover with ai leave): Mirai only connected the caller and the person. Absent otherwise.",
+                  "type": "boolean"
+                },
                 "end_ms": {
                   "minimum": 0,
                   "type": "integer"
@@ -34678,7 +34727,7 @@
       "FlowDraft": {
         "properties": {
           "cost": {
-            "description": "What the generation cost, charged to the workspace wallet once as a flow_generation transaction: the provider-reported cost of every model round × ₹88 × 1.2 (a round the provider reported no cost for at the model's per-token rates), rounded up once to a paisa. A balance smaller than the charge is taken to zero, never below.",
+            "description": "What the generation cost, charged to the workspace wallet once as a flow_generation transaction: every model round's tokens at the model's published per-token rates (a round answered by the live-call model at the text channel's rates), rounded up once to a paisa. A balance smaller than the charge is taken to zero, never below.",
             "properties": {
               "amount_inr": {
                 "minimum": 0,
@@ -34770,7 +34819,7 @@
             "type": "integer"
           },
           "usage": {
-            "description": "The tokens every model round that answered used, summed (estimated at four bytes a token for a round the provider reported no usage for). The ledger row's quantity.",
+            "description": "The tokens every model round that answered used, summed (estimated at four bytes a token for a round whose usage was not reported). The ledger row's quantity.",
             "properties": {
               "completion_tokens": {
                 "minimum": 0,
@@ -34987,7 +35036,7 @@
           },
           "model": {
             "default": "gemini-3.8-flash",
-            "description": "The model that drafts: gemini-3.8-flash (Gemini 3.8 Flash), claude-opus-5.5 (Claude Opus 5.5) or gpt-6-sol (GPT-6 Sol). Each is charged at the provider's cost plus 20% (its published per-token rates when the provider reports no cost). Omitted: gemini-3.8-flash.",
+            "description": "The model that drafts: gemini-3.8-flash (Gemini 3.8 Flash), claude-opus-5.5 (Claude Opus 5.5) or gpt-6-sol (GPT-6 Sol). Each is charged at its published per-token rates. Omitted: gemini-3.8-flash.",
             "enum": [
               "gemini-3.8-flash",
               "claude-opus-5.5",
@@ -35245,7 +35294,7 @@
             "type": "boolean"
           },
           "cost": {
-            "description": "What the job costs: every simulated turn on the live-call model at the text channel's LLM rates (₹15 / ₹55 per million input / output tokens, the LLM API's rates), every hosted call (the callers, a fallback, the reviews and revisions) at the provider's reported cost × ₹88 × 1.2 (its per-token rates when none is reported), rounded up once to a paisa. So far while running; once finished (succeeded, failed or canceled), the amount charged to the wallet in one flow_generation transaction described \"Flow test · <model> · … tokens\".",
+            "description": "What the job costs: every simulated turn on the live-call model at the text channel's LLM rates (₹15 / ₹55 per million input / output tokens, the LLM API's rates), every hosted call (the callers, a fallback, the reviews and revisions) at its model's published per-token rates (the text channel's rates for one the live-call model answered because the hosted model was unavailable), rounded up once to a paisa. So far while running; once finished (succeeded, failed or canceled), the amount charged to the wallet in one flow_generation transaction described \"Flow test · <model> · … tokens\".",
             "properties": {
               "amount_inr": {
                 "minimum": 0,
@@ -35753,7 +35802,7 @@
       "FlowTranscript": {
         "properties": {
           "cost": {
-            "description": "What the wallet was charged: the provider-reported cost × ₹88 × 1.2, rounded up to a paisa.",
+            "description": "What the wallet was charged: the recording's length at ₹15 an hour plus the write-up's tokens at gemini-3.8-flash's published per-token rates, each rounded up to a paisa.",
             "properties": {
               "amount_inr": {
                 "minimum": 0,
@@ -35784,7 +35833,7 @@
           },
           "model": {
             "const": "gemini-3.8-flash",
-            "description": "The model that transcribed it."
+            "description": "The model that wrote up what speech recognition heard."
           },
           "object": {
             "const": "flow_transcript"
@@ -35794,7 +35843,7 @@
             "type": "string"
           },
           "usage": {
-            "description": "The tokens the model reported (the audio counts as prompt tokens; completion includes the model's reasoning).",
+            "description": "The tokens the write-up used (what speech recognition heard is the prompt; estimated at four bytes a token when not reported).",
             "properties": {
               "completion_tokens": {
                 "minimum": 0,
@@ -35880,8 +35929,10 @@
             "type": "string"
           },
           "ai": {
+            "description": "What the agent does once the person joins. paused: it stays on the call, silent, and the call is recorded, transcribed and billed as before. leave: after its one hand-over line it leaves the call; Mirai only connects the caller and the person, nothing more is recorded or transcribed, and that time bills the line only (Mirai numbers only).",
             "enum": [
-              "paused"
+              "paused",
+              "leave"
             ],
             "type": "string"
           },
@@ -35939,6 +35990,13 @@
           },
           "expires_at": {
             "format": "date-time",
+            "type": "string"
+          },
+          "hold": {
+            "description": "ringtone: while we rang the person (dial_out), the caller heard a ringing tone after the agent's one line. Absent: the agent kept the caller company.",
+            "enum": [
+              "ringtone"
+            ],
             "type": "string"
           },
           "id": {
