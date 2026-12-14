@@ -83,7 +83,7 @@
     },
     {
       "name": "Human takeover",
-      "description": "A person from your team takes over a live call. When they join, the agent introduces them to the caller in one short line (or the caller hears your `announce` line, if you send one) and stops speaking; the person talks to the caller, and when the person hangs up the call ends (`ended_reason: transferred`). If nobody joins, the caller carries on with the agent.\n\nTwo ways to bring the person in, picked with `connect.type`:\n\n* `dial_in` (the default): the person dials the call's own number (`connect.dial`) from the handoff number before `expires_at`. Made for an owner who taps *take over* in your app and calls in.\n* `dial_out`: Mirai rings the number in `connect.to` from the call's own number (`connect.from`, the caller ID they see) and joins them when they pick up. Made for bringing a colleague in. Only when you send it.\n\nWorks on phone calls on your own numbers (rented from Mirai, from your own telco account, a SIP trunk or a managed carrier) and on web calls (browser, test links). A web call has no number to dial in to, so the person is always rung (`dial_out`, the default there; `dial_in` is `400 unsupported_connect`), from the agent's `calls_from` number, else a Mirai number. Not on the Mirai shared line, WhatsApp or realtime sessions (`400 unsupported_channel`). On a sub-workspace's call, only the parent's key with the `Mirai-Workspace` header may use these routes (`403 parent_account_required`).\n\nThe agent can start the same `dial_out` takeover itself with the `transfer_call` tool (see Tools): the handoff then has `initiator: agent`."
+      "description": "A person from your team takes over a live call. When they join, the agent introduces them to the caller in one short line (or the caller hears your `announce` line, if you send one) and stops speaking; the person talks to the caller, and when the person hangs up the call ends (`ended_reason: transferred`). If nobody joins, the caller carries on with the agent. On a number rented from Mirai the agent can leave once the person joins, and the caller can hear a ringtone while we ring them: see *Hand over and leave*.\n\nTwo ways to bring the person in, picked with `connect.type`:\n\n* `dial_in` (the default): the person dials the call's own number (`connect.dial`) from the handoff number before `expires_at`. Made for an owner who taps *take over* in your app and calls in.\n* `dial_out`: Mirai rings the number in `connect.to` from the call's own number (`connect.from`, the caller ID they see) and joins them when they pick up. Made for bringing a colleague in. Only when you send it.\n\nWorks on phone calls on your own numbers (rented from Mirai, from your own telco account, a SIP trunk or a managed carrier) and on web calls (browser, test links). A web call has no number to dial in to, so the person is always rung (`dial_out`, the default there; `dial_in` is `400 unsupported_connect`), from the agent's `calls_from` number, else a Mirai number. Not on the Mirai shared line, WhatsApp or realtime sessions (`400 unsupported_channel`). On a sub-workspace's call, only the parent's key with the `Mirai-Workspace` header may use these routes (`403 parent_account_required`).\n\nThe agent can start the same `dial_out` takeover itself with the `transfer_call` tool (see Tools): the handoff then has `initiator: agent`."
     },
     {
       "name": "Transfer with SIP REFER",
@@ -6243,7 +6243,7 @@
       "post": {
         "operationId": "create_call_handoff",
         "summary": "Arm a takeover",
-        "description": "Arms a takeover on a call in progress; the person dials in. Every field is optional: with an empty body it is a `dial_in` takeover for the agent's `handoff.number` with a 60-second window. To have Mirai ring someone instead, see *Ring a colleague into the call*.\n\n* `connect`: `{\"type\": \"dial_in\", \"to\": \"+91…\"}`. `type` defaults to `dial_in`. `to` wins over the agent's number; it can't be the call's own number or the caller's.\n* `ttl_secs`: 15 to 180, default 60.\n* `instruction`: given to the agent as a live instruction, e.g. ask the caller to hold.\n* `metadata`: your own fields, up to 2 KB, echoed.\n* `mode` `talk`, `ai` `paused`, `after_human` `end_call`: the only values today.\n\nIt waits up to 3 seconds for the call to confirm. **201** means the person can dial `connect.dial` now. One takeover at a time per call (`409 handoff_in_progress`), up to 5 per call. A takeover that never connects costs nothing.\n\nSend an Idempotency-Key: a repeat returns the same takeover and arms nothing new.",
+        "description": "Arms a takeover on a call in progress; the person dials in. Every field is optional: with an empty body it is a `dial_in` takeover for the agent's `handoff.number` with a 60-second window. To have Mirai ring someone instead, see *Ring a colleague into the call*.\n\n* `connect`: `{\"type\": \"dial_in\", \"to\": \"+91…\"}`. `type` defaults to `dial_in`. `to` wins over the agent's number; it can't be the call's own number or the caller's.\n* `ttl_secs`: 15 to 180, default 60.\n* `instruction`: given to the agent as a live instruction, e.g. ask the caller to hold.\n* `metadata`: your own fields, up to 2 KB, echoed.\n* `ai`: `paused` (the default), or `leave` to have the agent leave once the person joins (see *Hand over and leave*).\n* `mode` `talk`, `after_human` `end_call`: the only values today.\n\nIt waits up to 3 seconds for the call to confirm. **201** means the person can dial `connect.dial` now. One takeover at a time per call (`409 handoff_in_progress`), up to 5 per call. A takeover that never connects costs nothing.\n\nSend an Idempotency-Key: a repeat returns the same takeover and arms nothing new.",
         "tags": [
           "Human takeover"
         ],
@@ -6289,8 +6289,32 @@
                   "connect": {
                     "additionalProperties": false,
                     "properties": {
-                      "to": {
+                      "strategy": {
+                        "description": "With connect.to as a list: sequential (default) rings the numbers in the order listed; round_robin starts each takeover one further along the list, so calls are shared evenly (remembered per workspace for each set of numbers).",
+                        "enum": [
+                          "sequential",
+                          "round_robin"
+                        ],
                         "type": "string"
+                      },
+                      "to": {
+                        "oneOf": [
+                          {
+                            "description": "The person taking over: an Indian number in E.164. Default: the agent's handoff.number.",
+                            "pattern": "^\\+91[1-9][0-9]{9}$",
+                            "type": "string"
+                          },
+                          {
+                            "description": "dial_out only: the people to ring, one at a time, until one answers (each for ttl_secs). A number that does not answer, is busy or cannot be called moves on to the next. Each number once, at most 10.",
+                            "items": {
+                              "pattern": "^\\+91[1-9][0-9]{9}$",
+                              "type": "string"
+                            },
+                            "maxItems": 10,
+                            "minItems": 1,
+                            "type": "array"
+                          }
+                        ]
                       },
                       "type": {
                         "type": "string"
@@ -6353,6 +6377,42 @@
                       "ticket": "SUP-4411"
                     }
                   }
+                },
+                "Hand over and leave": {
+                  "summary": "Hand over and leave",
+                  "value": {
+                    "connect": {
+                      "type": "dial_out",
+                      "to": "+919823456789"
+                    },
+                    "ai": "leave",
+                    "hold": "ringtone",
+                    "ttl_secs": 45,
+                    "instruction": "Tell the caller you are connecting them to a colleague and to stay on the line.",
+                    "metadata": {
+                      "ticket": "SUP-4412"
+                    }
+                  }
+                },
+                "Ring several numbers": {
+                  "summary": "Ring several numbers",
+                  "value": {
+                    "connect": {
+                      "type": "dial_out",
+                      "to": [
+                        "+919823456701",
+                        "+919823456702",
+                        "+919823456703"
+                      ],
+                      "strategy": "round_robin"
+                    },
+                    "ttl_secs": 20,
+                    "hold": "ringtone",
+                    "instruction": "Tell the caller you are connecting them to sales and to stay on the line.",
+                    "metadata": {
+                      "ticket": "SUP-4413"
+                    }
+                  }
                 }
               }
             }
@@ -6412,6 +6472,65 @@
                         "ticket": "SUP-4411"
                       }
                     }
+                  },
+                  "Ringing; the agent leaves when they join": {
+                    "summary": "201 — ringing; the agent leaves when they join",
+                    "value": {
+                      "id": "hof_01K2M6C4D6F8H0J2K4M6P8R0T2",
+                      "object": "handoff",
+                      "call_id": "call_01K2M4RB8CDEFGHJKMNPQRST",
+                      "mode": "talk",
+                      "ai": "leave",
+                      "initiator": "api",
+                      "connect": {
+                        "type": "dial_out",
+                        "to": "+919823456789",
+                        "from": "+918047360814"
+                      },
+                      "state": "armed",
+                      "after_human": "end_call",
+                      "created_at": "2026-11-16T10:08:00.012Z",
+                      "expires_at": "2026-11-16T10:08:45.012Z",
+                      "metadata": {
+                        "ticket": "SUP-4412"
+                      },
+                      "hold": "ringtone"
+                    }
+                  },
+                  "The first number of the turn is ringing": {
+                    "summary": "201 — the first number of the turn is ringing",
+                    "value": {
+                      "id": "hof_01K2M6C4D6F8H0J2K4M6P8R0T2",
+                      "object": "handoff",
+                      "call_id": "call_01K2M4RB8CDEFGHJKMNPQRST",
+                      "mode": "talk",
+                      "ai": "paused",
+                      "initiator": "api",
+                      "connect": {
+                        "type": "dial_out",
+                        "to": "+919823456702",
+                        "from": "+918047360814"
+                      },
+                      "state": "armed",
+                      "after_human": "end_call",
+                      "created_at": "2026-11-16T10:08:00.012Z",
+                      "expires_at": "2026-11-16T10:08:20.012Z",
+                      "metadata": {
+                        "ticket": "SUP-4413"
+                      },
+                      "hold": "ringtone",
+                      "sequence": {
+                        "id": "hsq_01K2M6B0X2Z4A6C8E0G2J4L6N8",
+                        "to": [
+                          "+919823456702",
+                          "+919823456703",
+                          "+919823456701"
+                        ],
+                        "strategy": "round_robin",
+                        "position": 1,
+                        "size": 3
+                      }
+                    }
                   }
                 }
               }
@@ -6446,6 +6565,24 @@
                       "error": {
                         "code": "unsupported_connect",
                         "message": "ringing the handoff number isn't available on SIP trunk numbers yet; send connect.type dial_in"
+                      }
+                    }
+                  },
+                  "Not a Mirai number": {
+                    "summary": "400 — not a Mirai number",
+                    "value": {
+                      "error": {
+                        "code": "unsupported_ai",
+                        "message": "the agent can leave a takeover only on a call on a Mirai number; on your own Plivo account release the call (POST /v2/calls/{id}/release), on your own SIP trunk transfer it with SIP REFER (POST /v2/calls/{id}/transfer), or send ai paused"
+                      }
+                    }
+                  },
+                  "A list without dial_out": {
+                    "summary": "400 — a list without dial_out",
+                    "value": {
+                      "error": {
+                        "code": "invalid_request",
+                        "message": "connect.to as a list rings the numbers one at a time: send connect.type dial_out"
                       }
                     }
                   }
@@ -6596,7 +6733,7 @@
       "get": {
         "operationId": "get_call_handoff",
         "summary": "Get a takeover",
-        "description": "One takeover. `state` is `armed` (for `dial_out`: ringing), `connecting`, `active` or `ended`; once ended, `outcome` (`completed`, `failed`, `cancelled`, `expired`) and `reason` say how. A `dial_out` ring that nobody answered is `failed` with `reason: no_answer`; one that could not be placed, `dial_failed`.",
+        "description": "One takeover. `state` is `armed` (for `dial_out`: ringing), `connecting`, `active` or `ended`; once ended, `outcome` (`completed`, `failed`, `cancelled`, `expired`) and `reason` say how. A `dial_out` ring that nobody answered is `failed` with `reason: no_answer` (`busy` when the line was busy); one that could not be placed, `dial_failed`. A ring of a list carries `sequence`.",
         "tags": [
           "Human takeover"
         ],
@@ -6804,7 +6941,7 @@
       "post": {
         "operationId": "end_call_handoff",
         "summary": "End a takeover",
-        "description": "After the person joined: ends the whole call, the person's line and the caller's. The call ends `completed` with `ended_reason: transferred`; the takeover's `reason` is `ended_by_api`. Ending again is harmless.",
+        "description": "After the person joined: ends the whole call, the person's line and the caller's. The call ends `completed` with `ended_reason: transferred` (`bridged` when the agent had left it); the takeover's `reason` is `ended_by_api`. Ending again is harmless.",
         "tags": [
           "Human takeover"
         ],
@@ -33771,6 +33908,29 @@
                 "reason": {
                   "type": "string"
                 },
+                "sequence": {
+                  "description": "Present only on one ring of a list of numbers (connect.to as a list, or a transfer_call department with several numbers): which list, and which of its numbers this was.",
+                  "properties": {
+                    "id": {
+                      "pattern": "^hsq_",
+                      "type": "string"
+                    },
+                    "position": {
+                      "minimum": 1,
+                      "type": "integer"
+                    },
+                    "size": {
+                      "minimum": 2,
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "position",
+                    "size"
+                  ],
+                  "type": "object"
+                },
                 "state": {
                   "enum": [
                     "armed",
@@ -36040,6 +36200,7 @@
             "type": "string"
           },
           "reason": {
+            "description": "Why it ended. no_answer: a dial_out ring nobody picked up (rang out, declined or unreachable). busy: the number was busy. dial_failed: the number could not be called. join_failed: the person answered and was never joined. expired: the window ran out.",
             "enum": [
               "expired",
               "caller_left",
@@ -36052,9 +36213,54 @@
               "call_ended",
               "worker_unsupported",
               "no_answer",
+              "busy",
               "dial_failed"
             ],
             "type": "string"
+          },
+          "sequence": {
+            "description": "Present only when this takeover is one ring of a list of numbers rung one at a time (connect.to as a list, or a transfer_call department with several numbers). Each number rung is its own takeover; they share this id.",
+            "properties": {
+              "continues": {
+                "description": "Present once the ring ended with nobody joined: true when the next number is being rung, false when this was the last (no numbers left, the caller left, a cancel, or the call could not take another ring).",
+                "type": "boolean"
+              },
+              "id": {
+                "pattern": "^hsq_",
+                "type": "string"
+              },
+              "position": {
+                "description": "Which number of to this takeover rang, from 1.",
+                "minimum": 1,
+                "type": "integer"
+              },
+              "size": {
+                "minimum": 2,
+                "type": "integer"
+              },
+              "strategy": {
+                "enum": [
+                  "sequential",
+                  "round_robin"
+                ],
+                "type": "string"
+              },
+              "to": {
+                "description": "Every number of the list, in the order they are rung (for round_robin, already turned for this takeover).",
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              }
+            },
+            "required": [
+              "id",
+              "to",
+              "strategy",
+              "position",
+              "size"
+            ],
+            "type": "object"
           },
           "state": {
             "enum": [
