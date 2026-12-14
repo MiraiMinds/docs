@@ -65,7 +65,7 @@ REFER with `method: sip_refer`.
 | What the person does | Answers their phone | Dials `connect.dial` from the handoff number |
 | How you ask for it | `"connect": { "type": "dial_out", "to": "+91…" }` | `"connect": { "type": "dial_in" }`, or leave `connect.type` out |
 | Numbers | Rented from Mirai, from your own telco account, or on a SIP trunk | Rented from Mirai, from your own telco account, or on a SIP trunk |
-| If nobody joins | Nobody answers: `no_answer`. The agent tells the caller and carries on. | Nobody calls in time: `expired`. The caller carries on with the agent. |
+| If nobody joins | Nobody answers: `no_answer` (`busy` when the line was busy). With [several numbers](#ring-several-numbers-one-at-a-time), we ring the next. After the last, the agent tells the caller and carries on. | Nobody calls in time: `expired`. The caller carries on with the agent. |
 
 ## How it works
 
@@ -85,9 +85,11 @@ REFER with `method: sip_refer`.
 5. When the person hangs up, the call ends. When the caller hangs up, the
    person's call is ended too. The call does not go back to the agent.
 
-If the person doesn't answer, declines or is busy, the takeover ends with
-`no_answer`. The agent is told the person could not join, tells the caller
-briefly and keeps helping them. A ring nobody answers costs nothing.
+If the person doesn't answer or declines, the takeover ends with `no_answer`;
+if their line is busy, with `busy`. The agent is told the person could not
+join, tells the caller briefly and keeps helping them. A ring nobody answers
+costs nothing. To try a backup or the rest of a team, send
+[several numbers](#ring-several-numbers-one-at-a-time).
 
 ```mermaid
 sequenceDiagram
@@ -217,6 +219,92 @@ the default, so leaving `connect.type` out is `400 invalid_request` too. It
 works with either `ai` and on every call `dial_out` works on, web calls
 included.
 
+## Ring several numbers, one at a time
+
+Send `connect.to` as a list, with `connect.type: "dial_out"`, and we ring the
+numbers one at a time until someone answers: a main number and its backups, or
+a team that takes calls in turn. You don't need your own backend loop to arm
+the next number.
+
+```bash
+curl -X POST https://sandbox.voice.miraiminds.co/v2/calls/call_01JZQ8F3K7M2N5P9R4T6V8W0XZ/handoffs \
+  -H "Authorization: Bearer sk_live_YOUR_API_KEY" \
+  -H "Content-Type: application/json" \
+  -H "Idempotency-Key: 6f1d2c3e-sales-1" \
+  -d '{
+    "connect": {
+      "type": "dial_out",
+      "to": ["+919812345601", "+919812345602", "+919812345603"],
+      "strategy": "round_robin"
+    },
+    "ttl_secs": 20,
+    "hold": "ringtone",
+    "instruction": "Tell the caller you are connecting them to sales and to stay on the line."
+  }'
+```
+
+1. Each number rings for `ttl_secs` (here 20 seconds).
+2. If nobody answers, the line is busy, or the number can't be called, we
+   ring the next one. If the person picks up but doesn't join, we move on
+   too.
+3. The first person who answers joins the caller, and the list stops.
+4. If nobody on the list joins, the agent is told once, after the last
+   number, tells the caller and keeps helping them.
+
+`connect.strategy` picks who we ring first:
+
+| `strategy` | Who we ring first |
+| :--- | :--- |
+| `sequential` (the default) | Always the first number, then the next, in the order you listed. Use it for a main number with backups. |
+| `round_robin` | Each takeover starts one further along the list, so calls are shared evenly across the team. We remember where we are for each set of numbers in your workspace, whichever agent or request rings them. A changed list starts afresh. |
+
+**Each number is its own takeover.** It has its own `id`, events and
+webhooks, and a [`sequence`](#the-handoff-object) block that says which list
+it belongs to and its place in it. The `201` answer is the takeover that is
+ringing now. When one ends with nobody joined, `call.handoff.failed` carries
+`data.handoff.sequence.continues: true` while we ring the next number, and
+`false` on the last one. List the call's takeovers to see every number rung.
+
+```json
+{
+  "id": "hof_01JZQ9A2B3C4D5E6F7G8H9J0K1",
+  "object": "handoff",
+  "call_id": "call_01JZQ8F3K7M2N5P9R4T6V8W0XZ",
+  "mode": "talk",
+  "ai": "paused",
+  "initiator": "api",
+  "connect": { "type": "dial_out", "to": "+919812345602", "from": "+918035312390" },
+  "state": "armed",
+  "after_human": "end_call",
+  "created_at": "2026-12-15T10:02:11.402Z",
+  "expires_at": "2026-12-15T10:02:31.402Z",
+  "hold": "ringtone",
+  "sequence": {
+    "id": "hsq_01JZQ9A2AZ8Y7X6W5V4T3S2R1Q",
+    "to": ["+919812345602", "+919812345603", "+919812345601"],
+    "strategy": "round_robin",
+    "position": 1,
+    "size": 3
+  }
+}
+```
+
+Good to know:
+
+- Up to 10 numbers, each once, `+91` and 10 digits. A list of one is that
+  number. A list can't hold the call's own number or the caller's.
+- Every number gets the same `ai`, `hold`, `whisper`, `announce` and
+  `metadata`. `instruction` is told to the agent once, when the first number
+  rings. With `hold: ringtone` the caller keeps hearing the ringtone from one
+  number to the next.
+- A list counts as one of the call's 5 takeover requests. A call takes up to
+  20 takeovers in all, every number rung included.
+- Cancelling the takeover that is ringing stops the list.
+- A number nobody answers costs nothing. The person who joins is billed as
+  for any takeover.
+
+The agent can do the same with [departments](#departments-builtin-destinations).
+
 ## Before you start
 
 - **A phone call on one of your own numbers.** Takeover works on calls on a
@@ -302,6 +390,69 @@ In Agent Studio, open **Tools**, choose **Transfer to a person** from the
 ready-made tools, fill in the number and save. **Once the person joins** and
 **While their phone rings** set `ai` and `hold`.
 
+### Departments (`builtin.destinations`)
+
+Give one agent several teams to pass callers to, each with its own numbers:
+for example sales, service and parts, each with a main number and backups, or
+a team that shares calls in turn.
+
+```json
+{
+  "name": "transfer_call",
+  "phase": "on_call",
+  "builtin": {
+    "ring_secs": 20,
+    "hold": "ringtone",
+    "destinations": [
+      {
+        "name": "sales",
+        "description": "Buying a new car, prices, test drives",
+        "numbers": ["+919812345601", "+919812345602", "+919812345603"],
+        "strategy": "round_robin"
+      },
+      {
+        "name": "service",
+        "description": "Booking a service, repair status",
+        "numbers": ["+919812345611", "+919812345612"],
+        "ring_secs": 25
+      },
+      { "name": "parts", "numbers": ["+919812345621"] }
+    ]
+  }
+}
+```
+
+| Department setting | Meaning |
+| :--- | :--- |
+| `name` | Required. Up to 40 characters, one line, each department its own. The agent names the department by it. |
+| `description` | Optional, up to 300 characters: when the agent should pick it. |
+| `numbers` | Required. 1 to 10 numbers, `+91` and 10 digits, each once, rung one at a time. The first is the main number; the rest are backups or the rest of the team. |
+| `strategy` | `sequential` (the default): always the first, then the next. `round_robin`: each transfer starts with the next person, so calls are shared evenly. |
+| `ring_secs` | Optional. How long each number rings, 15 to 60 seconds. Default: the tool's `ring_secs`. |
+
+With departments, leave `builtin.to` out, and `method` stays `takeover`. Up
+to 10 departments.
+
+The agent sees one argument, `department`: the names, each with its
+description. It is required when there is more than one department. When the
+caller needs a team, the agent names the department that fits, and we ring
+that department's numbers [one at a time](#ring-several-numbers-one-at-a-time),
+with the tool's `ai`, `hold` and `whisper` on every number. A number that
+doesn't answer, is busy or can't be called moves on to the next; the agent
+hears nobody could join only after the last one. A department with one number
+rings it as before. The takeover's `metadata.department` says which department
+it was. If the agent names no department, or one you don't have, it is told
+the names and asked to try again.
+
+Name the departments in the agent's prompt too, for example: "Sales handles
+new cars and test drives; service handles bookings and repairs; parts handles
+spares. Ask before transferring."
+
+In Agent Studio, open **Tools** → **Transfer to a person** → **Departments**,
+click **＋ Add department**, and fill in the department's name, when to pick it,
+the numbers in order, who we ring first and how long each rings. The number to
+ring moves into the first department.
+
 Tell the agent in its prompt when to offer a transfer and to ask first, for
 example: "If the caller asks something only the team can answer, ask: 'Can I
 pass you to my supervisor? He is on the line.' Call `transfer_call` only after
@@ -314,8 +465,9 @@ What the agent is told back:
   they join and the agent goes quiet (or leaves, with `ai: leave`). With
   `hold: ringtone` it says that one line and stops, and the caller hears the
   ringtone.
-- **Nobody answers** within `ring_secs`. The agent is told the person could not
-  join, tells the caller briefly and keeps helping them.
+- **Nobody answers** within `ring_secs` (with departments: nobody on the
+  department's list). The agent is told the person could not join, tells the
+  caller briefly and keeps helping them.
 - **Not possible right now**: no number set, a transfer already ringing, five
   takeovers already on this call, or a call that cannot be taken over. The
   agent is told plainly and carries on with the caller.
@@ -548,8 +700,9 @@ person dials (`connect.dial`).
 | Field | Description |
 | :--- | :--- |
 | `connect.type` | `dial_in` (the default): the person dials in. `dial_out`: we ring the person. Both work on numbers rented from Mirai, numbers from your own telco account and SIP trunk numbers. |
-| `connect.to` | The handoff number for this takeover, `+91` and 10 digits: the number we ring, or the number the person calls from. Defaults to the agent's `handoff.number`. It can't be the call's own number or the caller's number. |
-| `ttl_secs` | How long the window stays open: how long we ring the person (`dial_out`), or how long we wait for their call (`dial_in`). Default `60`, from `15` to `180`. |
+| `connect.to` | The handoff number for this takeover, `+91` and 10 digits: the number we ring, or the number the person calls from. Defaults to the agent's `handoff.number`. It can't be the call's own number or the caller's number. With `dial_out` it can be a list of up to 10 numbers, [rung one at a time](#ring-several-numbers-one-at-a-time). |
+| `connect.strategy` | With `connect.to` as a list: `sequential` (the default) or `round_robin`. |
+| `ttl_secs` | How long the window stays open: how long we ring the person (`dial_out`), or how long we wait for their call (`dial_in`). With a list, how long each number rings. Default `60`, from `15` to `180`. |
 | `instruction` | Up to 1,000 characters. The agent gets it as a [live instruction](/v2/live-control) when the takeover is armed, for example to ask the caller to hold. It is not read out word for word. |
 | `metadata` | Your own fields, up to 2 KB of JSON. Returned on the takeover, unchanged. |
 | `mode` | `talk`, the default and the only value today: the person talks to the caller. |
@@ -565,8 +718,9 @@ is armed or ringing, and the caller stays with the agent.
 
 **One at a time.** A call has at most one takeover armed, connecting or active.
 Another request meanwhile is `409 handoff_in_progress`. A call can have up to 5
-takeovers in all, so you can arm again after one expires or fails. A sixth is
-`409 handoff_limit_reached`.
+takeover requests, so you can arm again after one expires or fails. A sixth is
+`409 handoff_limit_reached`. A [list of numbers](#ring-several-numbers-one-at-a-time)
+counts as one request; a call takes up to 20 takeovers in all.
 
 **Single use.** A takeover joins one call from the person. For `dial_in`, a
 call that doesn't match (a second call from the person, a call after the window
@@ -601,6 +755,7 @@ a different body is `409 conflict`.
 | `ended_by` | Who ended it once the person had joined: `human`, `caller`, `api` or `system`. |
 | `duration_secs` | How long the person was on the call. |
 | `metadata` | Your `metadata`, unchanged. |
+| `sequence` | Only when this takeover is one number of a [list](#ring-several-numbers-one-at-a-time): `id` (`hsq_…`, shared by every number of the list), `to` (the numbers in the order we ring them), `strategy`, `position` (which number this is, from 1) and `size`. Once it ends with nobody joined, `continues`: `true` while we ring the next number, `false` when it was the last. |
 
 `outcome`, `reason`, `joined_at`, `ended_at`, `ended_by` and `duration_secs`
 are filled in once they are known.
@@ -615,7 +770,8 @@ are filled in once they are known.
 | `reason` | Meaning |
 | :--- | :--- |
 | `expired` | Nobody picked up (`dial_out`) or no matching call came (`dial_in`) before `expires_at`. The caller stayed with the agent. |
-| `no_answer` | `dial_out`: the person's phone rang out, they declined, or it was busy or unreachable. On a SIP trunk, also when the trunk had no free line for the ring. The caller stayed with the agent. |
+| `no_answer` | `dial_out`: the person's phone rang out, they declined, or it was unreachable. On a SIP trunk, also when the trunk had no free line for the ring. The caller stayed with the agent. |
+| `busy` | `dial_out`: the person's line was busy, as their carrier told us. The caller stayed with the agent. |
 | `dial_failed` | `dial_out`: we couldn't place the call to the person. The request answered `409 handoff_unavailable`, and nothing rang. |
 | `caller_left` | The caller hung up before the person joined. |
 | `join_failed` | The person picked up, or their call matched, but they could not be joined in about 20 seconds. The caller stayed with the agent. |
@@ -711,7 +867,7 @@ takeover instead.
 | `404` | `not_found` | Unknown call or takeover ID, or one in another workspace |
 | `403` | `parent_account_required` | The call is in a [sub-workspace](#sub-workspaces) and the request did not come from your parent workspace's key |
 | `400` | `unsupported_channel` | The call can't be taken over: a realtime session, a text chat, a WhatsApp call, a call on the Mirai shared line, or a web call with no number to ring the person from |
-| `400` | `invalid_request` | A field is wrong: `connect.to` not `+91` and 10 digits, or the same as the call's number or the caller's number; `ttl_secs` outside 15 to 180; `instruction` over 1,000 characters; `metadata` over 2 KB; a `connect.type`, `mode`, `ai`, `hold` or `after_human` value other than the ones above; or `hold: ringtone` without `connect.type: dial_out` |
+| `400` | `invalid_request` | A field is wrong: `connect.to` not `+91` and 10 digits, or the same as the call's number or the caller's number; `ttl_secs` outside 15 to 180; `instruction` over 1,000 characters; `metadata` over 2 KB; a `connect.type`, `connect.strategy`, `mode`, `ai`, `hold` or `after_human` value other than the ones above; `hold: ringtone` without `connect.type: dial_out`; or `connect.to` as a list without `dial_out`, with more than 10 numbers or with a number twice |
 | `400` | `unsupported_ai` | `ai: leave` on a call that isn't on a number rented from Mirai. Release the call on your own Plivo account, or transfer it with SIP REFER on your own SIP trunk. Nothing was armed |
 | `400` | `unsupported_connect` | Ringing the person isn't available on this call's line right now (send `dial_in` instead), or `dial_in` on a web call (send `dial_out`). Nothing was armed |
 | `403` | `handoff_disabled` | Takeover is switched off for the moment. Nothing was armed, and the caller is still with the agent |
@@ -749,7 +905,7 @@ Subscribe an endpoint to these [call events](/v2/webhook-subscriptions#calls):
 | :--- | :--- |
 | `call.handoff.requested` | A takeover was armed. For `dial_out`, the person's phone is ringing. |
 | `call.handoff.started` | The person joined. `data.handoff` and `data.call`. `data.handoff.ai` is `leave` when the agent left the call. |
-| `call.handoff.failed` | It did not connect. `data.handoff.reason` is `no_answer`, `expired`, `join_failed`, `caller_left`, `dial_failed` or `worker_unsupported`, and `message` says it in plain words. Unless the caller left, the caller is still with the agent. |
+| `call.handoff.failed` | It did not connect. `data.handoff.reason` is `no_answer`, `busy`, `expired`, `join_failed`, `caller_left`, `dial_failed` or `worker_unsupported`, and `message` says it in plain words. Unless the caller left, the caller is still with the agent. For one number of a [list](#ring-several-numbers-one-at-a-time), `data.handoff.sequence.continues` is `true` while we ring the next number. |
 | `call.handoff.ended` | The person's part is over. `data.handoff.duration_secs` and `data.handoff.ended_by`. |
 
 The call's terminal event and its processing events carry the takeover on
@@ -856,7 +1012,8 @@ trunk, the leg's rate and amount are `0`. The other fields of the call and of
   the person's phone call. `cost.bridged_secs` says how long that was.
 - **A takeover that never connects**, because nobody answered, it expired,
   failed or was cancelled, costs nothing extra. A ring nobody picks up is
-  free. A ringtone (`hold: ringtone`) costs nothing extra either.
+  free, on every number of a list too. A ringtone (`hold: ringtone`) costs
+  nothing extra either.
 
 For example, a 5-minute call on a plan at ₹1 a minute with the line at ₹0.30 a
 minute, where your teammate is on for the last 3 minutes:
