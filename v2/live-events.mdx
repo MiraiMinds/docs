@@ -340,6 +340,7 @@ Ignore what you do not recognise.
 | `processing` | The person finished a turn; the agent is preparing its reply. |
 | `speaking` | The agent's audio is playing. This follows the actual audio, not the text being written, so it is safe to drive a "speaking" indicator. |
 | `paused` | A person from your team has [taken over the call](/v2/handoff). The agent stays silent from here to the end of the call. |
+| `left` | A person from your team has taken over the call and the agent [left it](/v2/handoff#let-the-agent-leave-ai-leave) (`ai: leave`). No more turns are sent. |
 | `ended` | The conversation is over. `call.ended` follows. |
 
 On a browser call, the page's own playback buffer can add a short delay
@@ -558,7 +559,8 @@ finished on the line. Neither carries the words.
 
 Sent when a person from your team [takes over the call](/v2/handoff). A
 takeover that connects sends `handoff.armed`, then `handoff.connecting`, then
-`handoff.joined` together with `call.handling` and `agent.state` `paused`.
+`handoff.joined` together with `call.handling` and `agent.state` `paused`
+(`left` when the agent leaves the call).
 After that come the conversation's turns, with the person's as
 `role: "human"`, and finally `handoff.ended` and `call.ended`.
 
@@ -592,7 +594,7 @@ After that come the conversation's turns, with the person's as
 | :--- | :--- |
 | `handoff.armed` | `handoff_id`, `mode`, `connect` (`type`; `to`: the handoff number; `from`: the number we ring from, for `dial_out`; `dial`: the number to dial, for `dial_in`), `expires_at`. For `dial_out`, the person's phone is ringing. |
 | `handoff.connecting` | `handoff_id`. The person picked up, or their call matched, and they are being joined. |
-| `handoff.joined` | `handoff_id`, `mode`, `ai` (`paused`), `at_ms`: when the person joined, in milliseconds from the start of the call's audio. |
+| `handoff.joined` | `handoff_id`, `mode`, `ai` (`paused`, or `leave` when the agent leaves the call), `at_ms`: when the person joined, in milliseconds from the start of the call's audio. |
 | `call.handling` | `from` (`ai`), `to` (`human`), `handoff_id`. The person has the call now. |
 | `handoff.failed` | `handoff_id`, `reason`, such as `no_answer` or `join_failed`. The caller is still with the agent. |
 | `handoff.cancelled` | `handoff_id`. You cancelled it before the person joined. |
