@@ -241,6 +241,19 @@ Either way the call ends with `status: voicemail` and fires a
 [`call.voicemail`](/v2/webhooks#call-voicemail) event. Voicemail detection is
 available on every tier. See [tiers](/general/tiers#one-stack-on-every-tier).
 
+The agent listens for a voicemail greeting for the whole call. Some phones
+answer with a call-screening assistant first ("record your name and reason for
+calling, I'll see if this person is available") and only later say the person
+is not available and offer to take a message. When the agent hears a recorder
+or carrier prompt after the first few seconds of the call, it applies `action`
+once the machine has had the line for 30 seconds with nobody else speaking. If
+the person picks up and says anything in that time, the call carries on as
+normal.
+
+A screening prompt on its own never ends a call. Neither does a voicemail or
+carrier prompt heard after a real conversation, such as the carrier message
+from another number the person dials while the agent waits.
+
 ### Background sound
 
 An agent speaking out of complete silence is the most obvious sign that nobody
