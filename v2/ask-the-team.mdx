@@ -339,8 +339,8 @@ with the caller.
 
 A side call sends the same [handoff webhooks](/v2/handoff#webhooks) as a
 takeover, with `data.handoff.mode: "consult"`, so you can tell the two apart.
-`call.handoff.ended` adds a `consult` object with the question, the answer
-and the outcome:
+Each one also carries `data.consult` with the question, the answer and the
+outcome. On `call.handoff.ended` they are final:
 
 ```json
 {
