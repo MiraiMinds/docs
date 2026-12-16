@@ -290,8 +290,8 @@ carries on after it (`after_human: "resume"`). It adds a `consult` object:
 
 `GET /v2/handoffs?mode=consult` lists every question your agents asked your
 team, newest first, answered or not. Add `agent_id` for one agent's. `limit`
-is 1 to 100; pass the previous page's `next_cursor` as `cursor` for the next
-page.
+is 1 to 100. While `has_more` is true, pass `next_cursor` as `cursor` for the
+next page.
 
 ```bash
 curl "https://sandbox.voice.miraiminds.co/v2/handoffs?mode=consult&agent_id=agt_01K2M4P7QRSTVWXYZ0A1B2C3&limit=25" \
@@ -300,6 +300,7 @@ curl "https://sandbox.voice.miraiminds.co/v2/handoffs?mode=consult&agent_id=agt_
 
 ```json title="200 OK"
 {
+  "object": "list",
   "data": [
     {
       "id": "hof_01K2M6D7F9H1K3M5P7R9T1V3X5",
@@ -312,6 +313,7 @@ curl "https://sandbox.voice.miraiminds.co/v2/handoffs?mode=consult&agent_id=agt_
       "secs": 31.4
     }
   ],
+  "has_more": false,
   "next_cursor": ""
 }
 ```
