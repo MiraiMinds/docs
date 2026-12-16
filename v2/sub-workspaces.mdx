@@ -164,6 +164,12 @@ made as the brand alone answers `403 parent_account_required`. The person
 dials the brand's number, the one the call is on, or with `dial_out` we ring
 them from that number.
 
+The brand's own agents need none of this. When an agent in a brand uses
+[`transfer_call`](/v2/handoff#let-the-agent-hand-over-transfer_call) or [Ask the
+team](/v2/ask-the-team), we ring the person just as we do for your parent
+workspace's agents. The person's side is billed to your parent workspace's
+wallet, like the rest of the brand's calls.
+
 ### In the console
 
 Anyone on your workspace can switch between it and its brands in the console.
