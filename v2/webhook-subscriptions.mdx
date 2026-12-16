@@ -141,8 +141,8 @@ Scope: one agent or the whole workspace.
 | `call.voicemail` | The call reached voicemail. |
 | `call.recording.ready` | The recording is stored and can be downloaded. |
 | `call.analysis.completed` / `.failed` / `.skipped` | Call analysis reached a final state. |
-| `call.processed` | Analysis and post-call actions finished for this pass. |
-| `call.processing.completed` | Recording, transcript, analysis and post-call actions have all finished, including failures. |
+| `call.processed` | Analysis and post-call actions finished for this pass. Carries the [transcript and the recording link](#the-transcript-and-the-recording). |
+| `call.processing.completed` | Recording, transcript, analysis and post-call actions have all finished, including failures. Carries the [transcript and the recording link](#the-transcript-and-the-recording). |
 | `call.handoff.requested` | A [human takeover](/v2/handoff) was armed. We are ringing the person (`dial_out`), or they can dial in now (`dial_in`). |
 | `call.handoff.started` | The person joined the call, and the agent stepped back. |
 | `call.handoff.failed` | The takeover did not connect. `data.handoff.reason` is `no_answer`, `expired`, `join_failed`, `caller_left`, `dial_failed` or `worker_unsupported`. Unless the caller left, the caller is still with the agent. |
@@ -158,6 +158,32 @@ events carry `data.transfer`, the transfer as
 that had a takeover, `call.completed` and `call.processing.completed` carry
 `data.call.handoffs`, `data.call.segments` and the split `cost`. See
 [on the call](/v2/handoff#on-the-call).
+
+#### The transcript and the recording
+
+`call.processed` and `call.processing.completed` carry the conversation itself, so you don't need a second request for it:
+
+- `data.transcript` has `status` and `turns`. When `status` is `ready`, `turns` holds the call's turns in the same shape as [`GET /v2/calls/{id}/transcript`](/v2/calls#get-the-transcript): `role`, `text`, `start_ms` and `end_ms`.
+- `data.recording` has `status` and, when the recording is `available`, `url`. The URL is [`GET /v2/calls/{id}/recording`](/v2/calls#get-the-recording). Call it with your API key and it redirects to a signed link that works for 15 minutes.
+
+| `data.transcript.status` | Meaning |
+| :--- | :--- |
+| `ready` | The turns are included. |
+| `fetch_required` | The transcript is larger than 512 KB, so no turns are included. Fetch it with `GET /v2/calls/{id}/transcript`. It is never cut short. |
+| `empty` | Nobody spoke, or the call never connected. |
+| `pending` | The transcript wasn't stored yet when the event was built. Fetch it later with `GET /v2/calls/{id}/transcript`. |
+| `failed` | The transcript could not be produced. |
+| `removed` | Your workspace's [retention period](/v2/limits#workspace-retention-period) removed the call's content. |
+
+| `data.recording.status` | Meaning |
+| :--- | :--- |
+| `available` | The recording is stored. `url` links to it. |
+| `disabled` | Recording was off for this call. |
+| `not_available` | No audio was stored, for example because the call never connected or its content was removed. |
+
+Both blocks agree with the call object beside them: `data.call.transcript_status` and `data.call.recording_available`. Only `ready` and `fetch_required` differ, and `removed` once the content is gone.
+
+The two blocks are added when the event is sent to an HTTPS endpoint. A retry sends the same transcript again. `GET /v2/webhooks/events/{id}` returns the event as it was stored, without them. Email endpoints never take these events.
 
 ### Campaigns
 
@@ -419,6 +445,58 @@ Every event has the same envelope.
     ```
 
     `required_inr` is what the refused call needed to start. `data.call` is absent when a campaign paused before placing a call.
+  </Accordion>
+  <Accordion title="call.processing.completed">
+    ```json
+    {
+      "id": "evt_3b8d…",
+      "type": "call.processing.completed",
+      "created_at": "2026-12-16T09:31:41Z",
+      "schema_version": "2026-09-22",
+      "workspace_id": "ws_8c2e…",
+      "subject": {"type": "call", "id": "call_01M9Y…"},
+      "source_id": "call_01M9Y…:processing:1",
+      "test": false,
+      "data": {
+        "call": {
+          "id": "call_01M9Y…",
+          "object": "call",
+          "agent_id": "agt_01M5…",
+          "campaign_id": "cmp_01M9…",
+          "status": "completed",
+          "duration_secs": 96,
+          "recording_available": true,
+          "transcript_available": true,
+          "transcript_status": "ready",
+          "metadata": {"order_id": "ORD-1042"}
+        },
+        "processing": {
+          "version": 1,
+          "state": "completed",
+          "outcome": "completed",
+          "stages": {
+            "analysis": {"state": "completed", "generation": 1},
+            "post_call_tools": {"state": "skipped", "generation": 1, "reason": "not_configured"},
+            "recording": {"state": "completed", "generation": 1, "artifact_id": "/v2/calls/call_01M9Y…/recording"},
+            "transcript": {"state": "completed", "generation": 1, "artifact_id": "/v2/calls/call_01M9Y…/transcript"}
+          }
+        },
+        "recording": {
+          "status": "available",
+          "url": "https://sandbox.voice.miraiminds.co/v2/calls/call_01M9Y…/recording"
+        },
+        "transcript": {
+          "status": "ready",
+          "turns": [
+            {"role": "assistant", "text": "Hello, this is Asha from Acme. Is this a good time to talk about your order?", "start_ms": 400, "end_ms": 4100},
+            {"role": "user", "text": "Yes, go ahead.", "start_ms": 4800, "end_ms": 5900}
+          ]
+        }
+      }
+    }
+    ```
+
+    The call object is shortened here. `data.call.analysis` holds the post-call result when the agent has [analysis](/v2/analysis). `call.processed` carries the same `transcript` and `recording`. See [the transcript and the recording](#the-transcript-and-the-recording).
   </Accordion>
   <Accordion title="call.handoff.started">
     ```json
@@ -770,7 +848,7 @@ A failed delivery is retried after 1 second, 7 seconds, 49 seconds, about 6 minu
 | `GET /v2/webhooks/deliveries` | Delivery history. Filter by `endpoint_id`, `agent_id`, `call_id`, `event_type`, `status`, `from`, `to`. |
 | `GET /v2/webhooks/deliveries/{id}/attempts` | Every attempt, with status code, error and latency. |
 | `POST /v2/webhooks/deliveries/{id}/retry` | Send a `failed` or `skipped` delivery again with the same event id and bytes. Body: `{"if_revision": N}`. A skipped lead email is skipped again while its reason still holds. |
-| `GET /v2/webhooks/events` | Every event from the last 30 days, including ones no subscription matched. |
+| `GET /v2/webhooks/events` | Every event from the last 30 days, including ones no subscription matched, as it was stored. A delivery of `call.processed` or `call.processing.completed` adds [the transcript and the recording](#the-transcript-and-the-recording). |
 | `GET /v2/webhooks/call-deliveries` | Attempts to deliver to the `webhook_url` passed on calls. See [per-call deliveries](/v2/webhook-secrets#read-per-call-deliveries-with-the-api). |
 
 ## Manage endpoints and subscriptions
