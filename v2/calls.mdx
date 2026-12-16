@@ -918,7 +918,7 @@ curl https://sandbox.voice.miraiminds.co/v2/calls/call_01K7Q9B4M8N3P6R2S5T7V9W1Y
 
 | Field | Notes |
 | :--- | :--- |
-| `role` | `assistant` or `user`, and `human` for a person from your team who [took over the call](/v2/handoff). A `human` turn also carries `handoff_id`. Nothing else appears, because internal steps are not part of the conversation. |
+| `role` | `assistant` or `user`, and `human` for a person from your team who [took over the call](/v2/handoff). A `human` turn also carries `handoff_id`. On a side call with your team ([Ask the team](/v2/ask-the-team)), your teammate's turns are `human` and the agent's lines to them are `assistant`, both with the side call's `handoff_id`; the caller heard neither. Nothing else appears, because internal steps are not part of the conversation. |
 | `text` | The turn as spoken. Hindi, Hinglish and English arrive as they were said; nothing is translated. |
 | `start_ms`, `end_ms` | Milliseconds from the start of the **recording**, so a turn lines up with the audio. `end_ms` can be `null` on the last turn of a call that was cut off. |
 

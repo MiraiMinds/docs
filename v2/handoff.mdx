@@ -31,6 +31,12 @@ POST /v2/calls/{call_id}/handoffs/{handoff_id}/end
 
 Send these from your backend with your API key. They never go in a browser.
 
+<Note>
+To have the agent check one quick question with a teammate while the caller
+stays with the agent, use [Ask the team](/v2/ask-the-team) instead. The
+teammate never joins the caller, and the call carries on with the agent.
+</Note>
+
 <Tip>
 On a number on your own Plivo account, you can also hand the caller over with
 Plivo itself: start a Plivo transfer, then [release the call](/v2/calls#release-a-call)
@@ -1069,6 +1075,9 @@ the brand's other call events.
 ## Related
 
 <CardGroup cols={2}>
+  <Card title="Ask the team" icon="comments" href="/v2/ask-the-team">
+    The agent checks a quick question with a teammate, the caller stays on.
+  </Card>
   <Card title="Live control" icon="sliders" href="/v2/live-control">
     Send an instruction, a line or a clip into a live call.
   </Card>

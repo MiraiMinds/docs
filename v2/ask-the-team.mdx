@@ -1,0 +1,394 @@
+---
+title: "Ask the team: your voice agent checks with a teammate mid-call"
+sidebarTitle: "Ask the team"
+description: "Your voice agent rings a teammate with a quick question, hears the answer and tells the caller, without putting the caller on hold. Setup on the Tools page, what your teammate hears, the outcomes, the API, the list of team answers and the webhook."
+---
+
+Some questions only your team can answer: whether a flat is still available,
+the price for one customer's case, the status of an order, an exception to a
+rule. With **Ask the team**, your voice agent rings a teammate with the
+question, listens to the answer and tells the caller. The caller stays with
+the agent the whole time, isn't put on hold and doesn't hear the side call.
+
+It works like a [knowledge base](/v2/knowledge-bases) that a person answers.
+Each answer is saved, and you can add a good one to the agent's knowledge base
+so the next caller gets it straight away.
+
+## How it works
+
+1. The caller asks something the agent can't answer from its instructions or
+   its knowledge base, and a teammate would know.
+2. The agent tells the caller it's checking with the team, in one short line,
+   and calls the `ask_team` tool with the question.
+3. We ring your teammate from the call's own number. The agent keeps talking
+   with the caller while the phone rings.
+4. Your teammate picks up and says hello. The agent asks the question in the
+   call's voice. It may ask one short follow-up if the answer isn't clear,
+   then thanks them and hangs up.
+5. The agent gives the caller the answer in the caller's language, at the
+   next natural pause. It adds nothing your teammate didn't say.
+
+If nobody picks up, or your teammate can't answer, the agent tells the caller
+the team will get back to them, without guessing an answer. The call carries
+on with the agent either way; a side call never ends it.
+
+```mermaid
+sequenceDiagram
+    participant Caller
+    participant Agent as Your agent
+    participant Teammate as Your teammate
+
+    Caller->>Agent: "Is the 2BHK in Tower B still available?"
+    Agent->>Caller: "Let me quickly check with my team."
+    Agent->>Teammate: rings from the call's own number
+    Note over Caller,Agent: the agent keeps talking with the caller
+    Teammate->>Agent: picks up, says hello
+    Agent->>Teammate: asks the question
+    Teammate->>Agent: "Yes, one on the 9th floor, 82 lakh."
+    Agent->>Teammate: "Got it, thank you." (hangs up)
+    Agent->>Caller: "Good news, one is left on the 9th floor, at 82 lakh."
+```
+
+Teammates usually pick up in 8 to 18 seconds, so a side call takes about
+25 to 45 seconds from start to finish. The agent keeps talking with the caller
+for all of it.
+
+## When the agent asks
+
+The agent uses Ask the team for facts it doesn't have and a teammate would
+know, such as availability or the price for one customer's case. It skips it
+for anything its instructions or knowledge base already answer. To pass the
+caller to a person, the agent uses [Transfer to a person](/v2/handoff#let-the-agent-hand-over-transfer_call).
+
+To steer it, say in the agent's prompt what the team answers, for example:
+"Ask the team about flat availability and final prices. Never guess either."
+
+## Set it up
+
+In the console, open your voice agent, go to **Tools**, choose **Ask the
+team** from the ready-made tools and save. Fill in:
+
+| Setting | What it does |
+| :--- | :--- |
+| **Number to ring** | Your teammate's number, `+91` and 10 digits. Leave it empty to ring the agent's [handoff number](/v2/handoff#set-the-handoff-number). |
+| **Ring for (seconds)** | How long we ring each number before we give up. 10 to 45 seconds. Default 20. |
+| **Longest side call (seconds)** | The longest the side call can run once your teammate answers. 20 to 90 seconds. Default 45. |
+| **Departments** | Optional. For questions different teams answer, such as sales, service and accounts. Each department has its own numbers. The agent picks the department that fits the question, and we ring its numbers one at a time until someone answers. |
+
+Through the API, add the builtin `ask_team` tool to the agent's `tools`:
+
+```json
+{
+  "tools": [
+    {
+      "name": "ask_team",
+      "phase": "on_call",
+      "builtin": { "to": "+919812345678", "ring_secs": 20, "max_secs": 45 }
+    }
+  ]
+}
+```
+
+| Setting | Meaning |
+| :--- | :--- |
+| `builtin.to` | Optional. The number to ring, `+91` and 10 digits. Leave it out to ring the agent's handoff number. |
+| `builtin.destinations` | Optional. Departments, in the same shape as [Transfer to a person's](/v2/handoff#departments-builtin-destinations): `name`, `description`, `numbers` (up to 10), `strategy` and `ring_secs`. The agent passes `department`. |
+| `builtin.ring_secs` | Optional. How long we ring each number, 10 to 45 seconds. Default 20. |
+| `builtin.max_secs` | Optional. The longest the side call runs once your teammate answers, 20 to 90 seconds. Default 45. |
+
+<Tip>
+  Test it on your own number first. Start a test call, ask the agent something
+  only you know, and pick up when it rings you.
+</Tip>
+
+## What your teammate hears
+
+Your teammate gets a call from your business number, the same number the
+caller sees. When they say hello, they hear the question in the agent's voice,
+with only the context they need: for example, "Ravi wants to know if the
+east-facing 2BHK in Tower B is still available, and its price."
+
+They answer in their own words. The agent may ask one short follow-up, then
+says "Got it, thank you" and hangs up. The agent is told to keep card numbers,
+OTPs, PAN and phone numbers out of the question.
+
+If your teammate would rather talk to the caller ("put them through"), the
+side call ends with `teammate_wants_call`. The agent can then offer the
+caller a transfer, if the agent also has
+[Transfer to a person](/v2/handoff#let-the-agent-hand-over-transfer_call).
+
+## What the caller hears
+
+The caller hears only the agent. It says it's checking with the team, keeps
+talking with them while we ring, and gives the answer when it comes. The
+caller hears no hold music or ringtone.
+
+## How it ended
+
+Every side call ends with one of these outcomes:
+
+| Outcome | What happened | What the agent tells the caller |
+| :--- | :--- | :--- |
+| `answered` | Your teammate answered the question. | The answer. |
+| `no_answer_given` | Your teammate picked up but didn't know. | The team will get back to them. |
+| `teammate_hung_up` | Your teammate hung up before answering. | The team will get back to them. |
+| `timeout` | The side call reached its longest time (`max_secs`). | The team will get back to them. |
+| `teammate_wants_call` | Your teammate wants to talk to the caller. | It can offer a transfer. |
+| `caller_gone` | The caller hung up during the side call. We thanked your teammate and hung up. | Nothing, the caller has left. |
+| `failed` | The side call broke off. | The team will get back to them. |
+| `no_answer`, `busy`, `expired` | Nobody picked up, the line was busy, or it rang out. | The team will get back to them. |
+
+## On the call page
+
+On the **Calls** page, the transcript shows each side call as an indented
+block: **Side call with your team · the caller didn't hear this**. It holds
+the agent's question, your teammate's answer and the outcome. The panel under
+the player lists who we rang and how it ended.
+
+## Team answers
+
+In Agent Studio, open **Knowledge**. **Team answers** lists every question the
+agent asked your team, newest first, with the answer, the outcome, when it
+happened and a link to the call.
+
+Choose **Add to knowledge** on an answered row. We add the question and the
+answer to the agent's knowledge base as a question-and-answer source, named
+"Team answer · " and the question. The row then shows **Added**. The next
+caller who asks gets the answer from the knowledge base, with no call to your
+team. The agent needs a knowledge base of your own attached first.
+
+## Ask from your backend
+
+Your backend can ask too, on any call in progress. Send `mode: "consult"` to
+[`POST /v2/calls/{id}/handoffs`](/v2/handoff#arm-a-takeover) with the
+question:
+
+<Tabs>
+  <Tab title="cURL">
+    ```bash
+    curl -X POST https://sandbox.voice.miraiminds.co/v2/calls/call_01JZQ9B4M8N3P6R2S5T7V9W1YA/handoffs \
+      -H "Authorization: Bearer sk_live_YOUR_API_KEY" \
+      -H "Content-Type: application/json" \
+      -H "Idempotency-Key: ask-order-8842-1" \
+      -d '{
+        "mode": "consult",
+        "connect": { "type": "dial_out", "to": "+919812345678" },
+        "question": "Ravi wants to know if the east-facing 2BHK in Tower B is still available, and its price.",
+        "consult_max_secs": 45
+      }'
+    ```
+  </Tab>
+  <Tab title="Python">
+    ```python
+    import os, httpx
+
+    API = "https://sandbox.voice.miraiminds.co"
+    auth = {"Authorization": f"Bearer {os.environ['MIRAI_API_KEY']}"}
+
+    def ask_team(call_id: str, teammate_phone: str, question: str, key: str) -> dict:
+        r = httpx.post(
+            f"{API}/v2/calls/{call_id}/handoffs",
+            headers={**auth, "Idempotency-Key": key},
+            json={
+                "mode": "consult",
+                "connect": {"type": "dial_out", "to": teammate_phone},
+                "question": question,
+            },
+            timeout=30,
+        )
+        if r.status_code != 201:
+            err = r.json()["error"]
+            raise RuntimeError(f"{err['code']}: {err['message']}")
+        return r.json()  # their phone is ringing now
+
+    handoff = ask_team(call_id, "+919812345678",
+                       "Is the east-facing 2BHK in Tower B still available, and its price?",
+                       key="ask-order-8842-1")
+    ```
+  </Tab>
+  <Tab title="Node.js">
+    ```javascript
+    const API = "https://sandbox.voice.miraiminds.co";
+    const auth = { Authorization: `Bearer ${process.env.MIRAI_API_KEY}` };
+
+    async function askTeam(callId, teammatePhone, question, key) {
+      const res = await fetch(`${API}/v2/calls/${callId}/handoffs`, {
+        method: "POST",
+        headers: { ...auth, "Content-Type": "application/json", "Idempotency-Key": key },
+        body: JSON.stringify({
+          mode: "consult",
+          connect: { type: "dial_out", to: teammatePhone },
+          question,
+        }),
+      });
+      const out = await res.json();
+      if (res.status !== 201) throw new Error(`${out.error.code}: ${out.error.message}`);
+      return out; // their phone is ringing now
+    }
+
+    const handoff = await askTeam(callId, "+919812345678",
+      "Is the east-facing 2BHK in Tower B still available, and its price?", "ask-order-8842-1");
+    ```
+  </Tab>
+</Tabs>
+
+| Field | Meaning |
+| :--- | :--- |
+| `mode` | `consult` for Ask the team. |
+| `question` | Required, up to 300 characters. What the agent asks, with only the context your teammate needs. |
+| `connect` | `{"type": "dial_out", "to": "+91…"}`, or `to` as a list of up to 10 numbers rung one at a time. Leave `to` out to ring the agent's handoff number. Ask the team always rings, so `dial_in` is refused. |
+| `ttl_secs` | Optional. How long each number rings. Default 20. |
+| `consult_max_secs` | Optional. The longest the side call runs once your teammate answers, 20 to 90 seconds. Default 45. |
+| `metadata` | Optional. Your own fields, up to 2 KB, echoed back. |
+
+`201 Created` means your teammate's phone is ringing. The handoff ends on its
+own, and the agent tells the caller what it learned. You don't need to end it.
+
+### The handoff object
+
+A side call is a [handoff](/v2/handoff#the-handoff-object) with
+`mode: "consult"`. The agent keeps the call throughout (`ai: "on"`) and
+carries on after it (`after_human: "resume"`). It adds a `consult` object:
+
+```json title="GET /v2/calls/{id}/handoffs/{handoff_id}"
+{
+  "id": "hof_01K2M6D7F9H1K3M5P7R9T1V3X5",
+  "object": "handoff",
+  "call_id": "call_01JZQ9B4M8N3P6R2S5T7V9W1YA",
+  "mode": "consult",
+  "ai": "on",
+  "initiator": "agent",
+  "connect": { "type": "dial_out", "to": "+919812345678", "from": "+918047360814" },
+  "state": "ended",
+  "outcome": "completed",
+  "reason": "answered",
+  "after_human": "resume",
+  "created_at": "2026-12-16T10:08:00.012Z",
+  "joined_at": "2026-12-16T10:08:11.204Z",
+  "ended_at": "2026-12-16T10:08:43.610Z",
+  "duration_secs": 32,
+  "consult": {
+    "question": "Ravi wants to know if the east-facing 2BHK in Tower B is still available, and its price.",
+    "answer": "Yes, one is left on the 9th floor, at 82 lakh all inclusive.",
+    "outcome": "answered",
+    "max_secs": 45,
+    "turns": 2,
+    "secs": 31.4
+  }
+}
+```
+
+| Field | Meaning |
+| :--- | :--- |
+| `consult.question` | What the agent asked. |
+| `consult.answer` | Your teammate's answer as the agent understood it, up to 500 characters. Empty when there was none. |
+| `consult.outcome` | How it ended: one of the [outcomes](#how-it-ended). Empty while it's still going. |
+| `consult.turns` | How many times your teammate spoke. |
+| `consult.secs` | How long the side call ran once your teammate answered. |
+
+### List team answers
+
+`GET /v2/handoffs?mode=consult` lists every question your agents asked your
+team, newest first, answered or not. Add `agent_id` for one agent's. `limit`
+is 1 to 100; pass the previous page's `next_cursor` as `cursor` for the next
+page.
+
+```bash
+curl "https://sandbox.voice.miraiminds.co/v2/handoffs?mode=consult&agent_id=agt_01K2M4P7QRSTVWXYZ0A1B2C3&limit=25" \
+  -H "Authorization: Bearer sk_live_YOUR_API_KEY"
+```
+
+```json title="200 OK"
+{
+  "data": [
+    {
+      "id": "hof_01K2M6D7F9H1K3M5P7R9T1V3X5",
+      "call_id": "call_01JZQ9B4M8N3P6R2S5T7V9W1YA",
+      "agent_id": "agt_01K2M4P7QRSTVWXYZ0A1B2C3",
+      "created_at": "2026-12-16T10:08:00.012Z",
+      "outcome": "answered",
+      "question": "Ravi wants to know if the east-facing 2BHK in Tower B is still available, and its price.",
+      "answer": "Yes, one is left on the 9th floor, at 82 lakh all inclusive.",
+      "secs": 31.4
+    }
+  ],
+  "next_cursor": ""
+}
+```
+
+### Errors
+
+| Status | Code | When |
+| :--- | :--- | :--- |
+| `400` | `invalid_request` | No `question`, a question over 300 characters, or `connect.type: "dial_in"`. |
+| `409` | `handoff_in_progress` | A side call or a takeover is already under way on the call. One at a time. |
+| `422` | `consult_disabled` | Ask the team is switched off right now. The caller is still with the agent. |
+
+Every other handoff error, such as an unsupported channel, works as it does
+for a [takeover](/v2/handoff#errors).
+
+## Transcript
+
+In the call's [transcript](/v2/calls), the side call's lines carry its
+`handoff_id`: your teammate's as role `human`, and the agent's own lines to
+them as role `assistant`. The caller heard neither. Lines with no
+`handoff_id`, or with the `handoff_id` of a takeover, are the conversation
+with the caller.
+
+## Webhooks
+
+A side call sends the same [handoff webhooks](/v2/handoff#webhooks) as a
+takeover, with `data.handoff.mode: "consult"`, so you can tell the two apart.
+`call.handoff.ended` adds a `consult` object with the question, the answer
+and the outcome:
+
+```json
+{
+  "type": "call.handoff.ended",
+  "data": {
+    "handoff": { "id": "hof_01K2M6D7F9H1K3M5P7R9T1V3X5", "mode": "consult", "reason": "answered" },
+    "consult": {
+      "question": "Ravi wants to know if the east-facing 2BHK in Tower B is still available, and its price.",
+      "answer": "Yes, one is left on the 9th floor, at 82 lakh all inclusive.",
+      "outcome": "answered"
+    }
+  }
+}
+```
+
+The call itself carries on. You get `call.ended` when the caller's call ends,
+as usual.
+
+## Billing
+
+The call is billed at your plan's normal rate, as always; the agent is on it
+the whole time. Your teammate's phone call is billed like a takeover's
+([Billing](/v2/handoff#billing)): only the time they were on the side call,
+and nothing on a number from your own telco account. A ring nobody picks up
+is free.
+
+## Limits
+
+- One side call or takeover at a time on a call.
+- Phone calls and web calls. Not on the shared line, WhatsApp or realtime
+  sessions, the same as a [takeover](/v2/handoff#web-calls).
+- On a [sub-workspace's](/v2/sub-workspaces) call, `POST /v2/calls/{id}/handoffs`
+  is the parent workspace's, as for a takeover. The `ask_team` tool works on
+  every agent, and each workspace lists its own team answers.
+
+## Related
+
+<CardGroup cols={2}>
+  <Card title="Human takeover" icon="headset" href="/v2/handoff">
+    Hand the whole call to a person on your team.
+  </Card>
+  <Card title="Tools" icon="wrench" href="/v2/tools">
+    Every builtin tool and how to add your own.
+  </Card>
+  <Card title="Knowledge bases" icon="book" href="/v2/knowledge-bases">
+    What your agent looks up while it talks.
+  </Card>
+  <Card title="Webhooks" icon="bell" href="/v2/webhooks">
+    Get call and handoff events on your server.
+  </Card>
+</CardGroup>
