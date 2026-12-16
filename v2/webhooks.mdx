@@ -380,6 +380,10 @@ default.
         },
         { "role": "user", "text": "Yes, let's start.", "start_ms": 3900, "end_ms": 5010 }
       ]
+    },
+    "recording": {
+      "status": "available",
+      "url": "https://sandbox.voice.miraiminds.co/v2/calls/call_01K8B2M4Q6S8T0V2X4Z6A8C0EG/recording"
     }
   }
 }
@@ -390,6 +394,7 @@ default.
 | `data.call` | The [call object](/v2/calls#the-call-object) in its final state, with your `metadata` and the `analysis` result. |
 | `data.transcript.status` | `ready`, `empty`, `failed` or `fetch_required`. See below. |
 | `data.transcript.turns` | Present when `ready`: the final user and agent turns, in exactly the same shape as [`GET /v2/calls/{id}/transcript`](/v2/calls#get-the-transcript) (`role`, `text`, `start_ms`, `end_ms`). |
+| `data.recording` | `status` is `available`, `disabled` (recording was off for this call) or `not_available`. When `available`, `url` is [`GET /v2/calls/{id}/recording`](/v2/calls#get-the-recording): call it with your API key and it redirects to a signed link that works for 15 minutes. |
 | `data.processing` | One status per part: `transcript`, `analysis` and `post_call_tools`, plus `version`. A part that is off for this call reports `not_enabled`. |
 
 | `data.transcript.status` | Meaning |
