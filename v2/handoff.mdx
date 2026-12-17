@@ -16,9 +16,13 @@ joins in one of two ways:
   from their own phone within the window, and are joined to the caller.
 
 Either way, the agent stops speaking and the person carries on the
-conversation. The call is still recorded and transcribed. On a number you rent
-from Mirai, the agent can [leave the call](#let-the-agent-leave-ai-leave) once
-the person joins, and from then you pay only for the phone line. While we ring
+conversation. From then the call is no longer billed at the agent's rate: you
+pay for the phone line, plus ₹0.20 a minute because the call is still recorded
+and transcribed. On a number you rent from Mirai, the agent can
+[leave the call](#let-the-agent-leave-ai-leave) once the person joins, and
+from then you pay only for the phone line. A call your teammate joined stays up
+until one of them hangs up, past the agent's maximum duration, up to an hour
+from the start of the call and as far as your wallet balance covers. While we ring
 the person, the caller can [hear a ringtone](#a-ringtone-while-we-ring-hold-ringtone).
 
 ```http
@@ -55,7 +59,7 @@ what should happen after the hand-over:
 | Who connects the person | We ring them, or they dial in | We ring them, or they dial in | Your carrier |
 | The agent | Introduces the person, then stays quiet on the call | Introduces the person, then leaves the call | Leaves the call |
 | Recording, transcript | Carry on while the person talks | Stop when the person joins | Stop at the transfer |
-| Billing after the hand-over | Your plan's rate, plus ₹0.30 a minute for the person's call on a Mirai number | ₹0.30 a minute for each side: the caller's line and the person's call | Stops at the transfer |
+| Billing after the hand-over | ₹0.20 a minute for the transcript, plus ₹0.30 a minute for each side on a Mirai number: the caller's line and the person's call | ₹0.30 a minute for each side: the caller's line and the person's call | Stops at the transfer |
 | How the call ends | `transferred`, when the person or caller hangs up | `bridged`, when the person or caller hangs up | `referred`, at the transfer |
 | Where | Mirai numbers, your own telco account, SIP trunks, managed carrier lines, web calls | Numbers rented from Mirai | Your own SIP trunk with transfers turned on |
 | If it doesn't connect | The caller carries on with the agent | The caller carries on with the agent | The caller carries on with the agent |
@@ -189,7 +193,7 @@ curl -X POST https://sandbox.voice.miraiminds.co/v2/calls/call_01JZQ9B4M8N3P6R2S
 | After the person joins | The agent stays on the call, silent | The agent says its hand-over line and leaves |
 | Recording and transcript | Carry on, the person's voice included | Stop when the person joins |
 | [Post-call analysis](/v2/analysis) | Reads the whole conversation | Reads the conversation up to the join |
-| Billing after the join | Your plan's per-minute rate, plus ₹0.30 a minute for the person's phone call | ₹0.30 a minute for the caller's line and ₹0.30 a minute for the person's phone call ([billing](#billing)) |
+| Billing after the join | ₹0.20 a minute for the transcript, plus ₹0.30 a minute for the caller's line and ₹0.30 a minute for the person's phone call ([billing](#billing)) | ₹0.30 a minute for the caller's line and ₹0.30 a minute for the person's phone call ([billing](#billing)) |
 | How the call ends | `transferred` | `bridged` |
 | Where | Every line a takeover works on | Numbers rented from Mirai |
 
@@ -200,9 +204,9 @@ A web call answers the same. The agent's `transfer_call` still rings the person
 on those calls, with the agent staying on, paused; the takeover's `ai` then says
 `paused`.
 
-The call's `max_duration_secs` still applies after the agent leaves, so set it
-long enough for your team's conversations. Thirty seconds before it runs out,
-both hear a short notice.
+Either way, once the person joins the call is no longer cut at
+`max_duration_secs`: it stays up until one of them hangs up. See "Duration
+cap" under [On the call](#on-the-call).
 
 ## A ringtone while we ring (`hold: ringtone`)
 
@@ -323,9 +327,10 @@ The agent can do the same with [departments](#departments-builtin-destinations).
 - **Web calls: we ring the person.** A [browser call](/v2/web-calls) has no
   number to dial in to, so the person is always rung (`dial_out`). See
   [Web calls](#web-calls).
-- **Give the call enough time.** `max_duration_secs` counts the whole call,
-  the person's part included. Set it long enough for the agent's part and your
-  team's conversation. See "Duration cap" under [On the call](#on-the-call).
+- **Keep some balance in your wallet.** Once a person joins, the call is no
+  longer cut at `max_duration_secs`. It runs until the person or the caller
+  hangs up, up to an hour from the start of the call, as far as your wallet
+  balance covers. See "Duration cap" under [On the call](#on-the-call).
 - **Not** on the Mirai shared line, WhatsApp calls or
   [realtime sessions](/v2/realtime). Arming one there answers
   `400 unsupported_channel` and nothing changes on the call.
@@ -361,9 +366,11 @@ Sending `dial_in` answers `400 unsupported_connect`.
   the person's turns with role `human`.
 - **Endings.** When the person hangs up, the web call ends. When the caller
   closes the tab, the person's phone call is ended too.
-- **Billing.** As for a phone call: the whole call at your plan's per-minute
-  rate, plus the person's phone call at ₹0.30 a minute when it rings from a
-  Mirai number. A ring nobody answers costs nothing.
+- **Billing.** As for a phone call: the agent's part at your plan's
+  per-minute rate, then ₹0.20 a minute for the transcript of the part with your
+  teammate, plus the person's phone call at ₹0.30 a minute when it rings from a
+  Mirai number. A web call has no caller's line to bill. A ring nobody answers
+  costs nothing.
 
 ## Let the agent hand over (`transfer_call`)
 
@@ -788,7 +795,7 @@ are filled in once they are known.
 | `human_hung_up` | The person hung up. The call ended. |
 | `caller_hung_up` | The caller hung up while talking to the person. The person's call was ended. |
 | `ended_by_api` | You ended it with `end`. |
-| `max_duration` | The call reached its `max_duration_secs` while the person was on it. We ended their call too. |
+| `max_duration` | The call ran out of time while the person was on it: an hour from its start, or as far as your wallet balance covered. We ended their call too. |
 | `call_ended` | The call ended for another reason. |
 | `worker_unsupported` | The call could not take a takeover. The request answered `409 handoff_unavailable`. |
 
@@ -953,11 +960,20 @@ webhooks. A call that never had a takeover doesn't have them.
   "cost": {
     "ai_secs": 73,
     "human_secs": 108,
-    "human_per_min_inr": 3,
-    "human_per_min_paise": 300,
+    "human_per_min_inr": 0.2,
+    "human_per_min_paise": 20,
     "legs": [
       {
         "handoff_id": "hof_01K2M6A1B3C5D7E9F1G3H5J7K9",
+        "telco_secs": 108,
+        "telco_per_min_inr": 0.3,
+        "telco_per_min_paise": 30,
+        "amount_inr": 0.55,
+        "amount_paise": 55
+      },
+      {
+        "handoff_id": "hof_01K2M6A1B3C5D7E9F1G3H5J7K9",
+        "side": "caller",
         "telco_secs": 108,
         "telco_per_min_inr": 0.3,
         "telco_per_min_paise": 30,
@@ -970,10 +986,12 @@ webhooks. A call that never had a takeover doesn't have them.
 ```
 
 This shows only the takeover fields of a call on a number from Mirai, on a plan
-billed at ₹3 a minute. The person's 108-second call is rounded to 110 seconds,
-like the line, and costs ₹0.55. On a number from your own telco account or
-trunk, the leg's rate and amount are `0`. The other fields of the call and of
-`cost` are as usual.
+billed at ₹3 a minute with the line included. The agent's 73 seconds are billed
+at ₹3 a minute. The person's 108 seconds are billed ₹0.20 a minute for the
+transcript; their phone call is rounded to 110 seconds, like the line, and
+costs ₹0.55, and so does the caller's line for the same time (`side:
+"caller"`). On a number from your own telco account or trunk, the legs' rate
+and amount are `0`. The other fields of the call and of `cost` are as usual.
 
 | Field | Description |
 | :--- | :--- |
@@ -982,9 +1000,9 @@ trunk, the leg's rate and amount are `0`. The other fields of the call and of
 | `segments` | Who handled each part of the call: `handled_by` (`ai` or `human`), `start_ms` and `end_ms` from the start of the call's audio, and `handoff_id` on a person's part. `ai_left: true` on the person's part when the agent had left the call. Absent when nobody joined. |
 | `handoffs[].ai` | `leave` when the agent left the call as the person joined. Absent when it stayed. |
 | `cost.ai_secs`, `cost.human_secs` | The seconds the agent handled and the seconds the person handled. Together they cover the call's `duration_secs`. |
-| `cost.human_per_min_inr`, `cost.human_per_min_paise` | The rate for the person's part of the call. It is your plan's normal per-minute rate. Absent when the agent left the call: that part has no per-minute rate of its own. |
+| `cost.human_per_min_inr`, `cost.human_per_min_paise` | The rate for the person's part of the call: ₹0.20 a minute for its transcript. Absent when the agent left the call, since nothing was transcribed. Calls that ended before 17 December 2026 show your plan's per-minute rate here. |
 | `cost.bridged_secs` | Only when the agent left the call: the seconds after it left, billed at the line rate only. |
-| `cost.legs` | One entry for each person who joined: `handoff_id`, their call's `telco_secs`, `telco_per_min_inr` / `telco_per_min_paise` (`0.3` / `30` on a number from Mirai, `0` on your own telco or trunk) and `amount_inr` / `amount_paise`, the charge for their call. When the agent left on a plan whose per-minute rate includes the line, one more entry with `side: "caller"` is the caller's own line for `bridged_secs`. |
+| `cost.legs` | One entry for each person who joined: `handoff_id`, their call's `telco_secs`, `telco_per_min_inr` / `telco_per_min_paise` (`0.3` / `30` on a number from Mirai, `0` on your own telco or trunk) and `amount_inr` / `amount_paise`, the charge for their call. On a plan whose per-minute rate includes the line, one more entry with `side: "caller"` is the caller's own line for the time the person was on the call. |
 
 - **Ended reason.** A call that ends while the person is on it ends
   `completed`, with `ended_reason: "transferred"`, whoever hung up. When the
@@ -1001,30 +1019,40 @@ trunk, the leg's rate and amount are `0`. The other fields of the call and of
 - **Concurrency.** The call keeps its one slot for its whole length. The
   person's call is not a new call: it is not in your call list, needs no agent
   and takes no extra slot.
-- **Duration cap.** The call's `max_duration_secs` counts from the start of
-  the call and includes the time the person is on it. When it runs out, the
-  call ends with the person on it. Both hear a short notice thirty seconds
-  before, and the takeover ends with reason `max_duration`. If your team needs
-  longer, raise `max_duration_secs` on the [agent](/v2/agents) (up to 1,800
-  seconds) or send it with each call you place. A longer maximum also raises
-  the credit held while the call runs; the unused part comes back when the
-  call ends.
+- **Duration cap.** A call nobody joined ends at its `max_duration_secs`, as
+  always. Once a person joins, it stays up until the person or the caller
+  hangs up, up to an hour from the start of the call. When they join, we hold
+  enough of your wallet balance for that hour at the rates under
+  [Billing](#billing); if the balance covers less, the call runs as far as it
+  covers, and never ends before its `max_duration_secs`. The unused part comes
+  back when the call ends. Both hear a short notice thirty seconds before the
+  end, and the takeover ends with reason `max_duration`. A takeover still
+  ringing when `max_duration_secs` is reached holds the call for the person, as
+  long as your balance covers more time. Workspaces still on starter credit
+  keep `max_duration_secs` as the end. This works on Mirai numbers, your own
+  Plivo account, SIP trunks, managed carrier lines and web calls; on Exotel and
+  Smartflo numbers the carrier still ends the call at `max_duration_secs`.
 
 ## Billing
 
-- **The call.** The whole call, the person's part included, is billed at your
-  [plan's](/general/tiers) normal per-minute rate, unless the agent leaves the
-  call (below). There is no takeover fee.
-- **The person's phone call.** On a number from Mirai, the person's call is
-  billed at ₹0.30 a minute on every plan, whether we rang them or they dialled
-  in. It is on top of the plan's included calling, with the same
-  [rounding](/general/tiers#metering) as the caller's line, and counts only
-  the time the person was on the call. On a number from your own telco account
-  or SIP trunk it carries no Mirai charge.
-- **When the agent leaves the call** (`ai: leave`), its per-minute rate stops
-  as the person joins. From then you pay only for the phone line, in the same
-  10-second steps: ₹0.30 a minute for the caller's line and ₹0.30 a minute for
-  the person's phone call. `cost.bridged_secs` says how long that was.
+- **The agent's part.** The time before the person joins is billed at your
+  [plan's](/general/tiers) normal per-minute rate. There is no takeover fee.
+- **The part with your teammate.** Once the person joins, the agent steps out
+  and that time is no longer billed at its rate. It costs ₹0.30 a minute for
+  each side of the phone line on a number from Mirai, the caller's line and the
+  person's phone call, plus ₹0.20 a minute for the transcript while the agent
+  stays on the call paused (the default: the call is still recorded and
+  transcribed). When the agent leaves the call (`ai: leave`), nothing is
+  transcribed and you pay for the phone line only. `cost.bridged_secs` says
+  how long that was.
+- **The phone line.** ₹0.30 a minute for each side on every plan, with the
+  same [rounding](/general/tiers#metering) as the caller's line, counting only
+  the time the person was on the call, whether we rang them or they dialled
+  in. On a plan that bills the line on its own, the caller's side is the
+  call's usual line charge. On a plan whose per-minute rate includes the line,
+  it shows as its own `cost.legs` entry (`side: "caller"`). On a number from
+  your own telco account or SIP trunk the line is yours and carries no Mirai
+  charge: you pay only the ₹0.20 a minute for the transcript.
 - **A takeover that never connects**, because nobody answered, it expired,
   failed or was cancelled, costs nothing extra. A ring nobody picks up is
   free, on every number of a list too. A ringtone (`hold: ringtone`) costs
@@ -1033,22 +1061,21 @@ trunk, the leg's rate and amount are `0`. The other fields of the call and of
 For example, a 5-minute call on a plan at ₹1 a minute with the line at ₹0.30 a
 minute, where your teammate is on for the last 3 minutes:
 
-| | The agent stays | The agent leaves |
+| | The agent stays (`ai: paused`) | The agent leaves (`ai: leave`) |
 | :--- | :--- | :--- |
-| Agent, ₹1 a minute | 5 min: ₹5.00 | 2 min: ₹2.00 |
+| Agent, ₹1 a minute | 2 min: ₹2.00 | 2 min: ₹2.00 |
+| Transcript of your teammate's part, ₹0.20 a minute | 3 min: ₹0.60 | none |
 | Caller's line, ₹0.30 a minute | 5 min: ₹1.50 | 5 min: ₹1.50 |
 | Your teammate's call, ₹0.30 a minute | 3 min: ₹0.90 | 3 min: ₹0.90 |
-| Total | ₹7.40 | ₹4.40 |
+| Total | ₹5.00 | ₹4.40 |
 
-The 3 minutes after the agent left cost ₹1.80, ₹0.30 a minute for each side.
-On a plan whose per-minute rate includes the line, the caller's line after the
-agent left shows as its own `cost.legs` entry (`side: "caller"`, ₹0.30 a
-minute), since the per-minute rate no longer covers it.
+Calls that ended before 17 December 2026 billed the person's part at the
+plan's per-minute rate: the same call with the agent staying cost ₹7.40.
 
-`cost.ai_secs` and `cost.human_secs` show how the call's time was split. They
-don't change the rate, unless the agent left the call (`cost.bridged_secs`). `cost.amount_inr` is the total charged for the call,
-the person's phone call included, and the debit in your
-[ledger](/v2/wallet#list-transactions) matches it.
+`cost.ai_secs` and `cost.human_secs` show how the call's time was split.
+`cost.amount_inr` is the total charged for the call, the person's phone call
+included, and the debit in your [ledger](/v2/wallet#list-transactions)
+matches it.
 
 ## Sub-workspaces
 
