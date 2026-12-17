@@ -733,7 +733,8 @@
   },
   "footer": {
     "socials": {
-      "website": "https://voice.miraiminds.co"
+      "website": "https://voice.miraiminds.co",
+      "linkedin": "https://www.linkedin.com/company/miraiminds-co"
     },
     "links": [
       {
@@ -792,6 +793,27 @@
           {
             "label": "Book a call",
             "href": "https://cal.com/sneh-mehta/15min"
+          }
+        ]
+      },
+      {
+        "header": "Built by Mirai Minds",
+        "items": [
+          {
+            "label": "Custom voice agents",
+            "href": "https://www.miraiminds.co/services/voice-ai-agents?utm_source=voice-docs&utm_medium=referral&utm_campaign=voice-infra"
+          },
+          {
+            "label": "Vapi alternatives",
+            "href": "https://www.miraiminds.co/guides/vapi-alternatives?utm_source=voice-docs&utm_medium=referral&utm_campaign=voice-infra"
+          },
+          {
+            "label": "How to build a voice AI agent",
+            "href": "https://www.miraiminds.co/guides/how-to-build-a-voice-ai-agent?utm_source=voice-docs&utm_medium=referral&utm_campaign=voice-infra"
+          },
+          {
+            "label": "Mirai Minds",
+            "href": "https://www.miraiminds.co?utm_source=voice-docs&utm_medium=referral&utm_campaign=voice-infra"
           }
         ]
       }
