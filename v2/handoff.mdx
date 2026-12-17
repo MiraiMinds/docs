@@ -323,6 +323,9 @@ The agent can do the same with [departments](#departments-builtin-destinations).
 - **Web calls: we ring the person.** A [browser call](/v2/web-calls) has no
   number to dial in to, so the person is always rung (`dial_out`). See
   [Web calls](#web-calls).
+- **Give the call enough time.** `max_duration_secs` counts the whole call,
+  the person's part included. Set it long enough for the agent's part and your
+  team's conversation. See "Duration cap" under [On the call](#on-the-call).
 - **Not** on the Mirai shared line, WhatsApp calls or
   [realtime sessions](/v2/realtime). Arming one there answers
   `400 unsupported_channel` and nothing changes on the call.
@@ -785,7 +788,7 @@ are filled in once they are known.
 | `human_hung_up` | The person hung up. The call ended. |
 | `caller_hung_up` | The caller hung up while talking to the person. The person's call was ended. |
 | `ended_by_api` | You ended it with `end`. |
-| `max_duration` | The call reached its `max_duration_secs`. |
+| `max_duration` | The call reached its `max_duration_secs` while the person was on it. We ended their call too. |
 | `call_ended` | The call ended for another reason. |
 | `worker_unsupported` | The call could not take a takeover. The request answered `409 handoff_unavailable`. |
 
@@ -998,8 +1001,14 @@ trunk, the leg's rate and amount are `0`. The other fields of the call and of
 - **Concurrency.** The call keeps its one slot for its whole length. The
   person's call is not a new call: it is not in your call list, needs no agent
   and takes no extra slot.
-- **Duration cap.** The call's `max_duration_secs` still applies. When it runs
-  out, the call ends with the person on it.
+- **Duration cap.** The call's `max_duration_secs` counts from the start of
+  the call and includes the time the person is on it. When it runs out, the
+  call ends with the person on it. Both hear a short notice thirty seconds
+  before, and the takeover ends with reason `max_duration`. If your team needs
+  longer, raise `max_duration_secs` on the [agent](/v2/agents) (up to 1,800
+  seconds) or send it with each call you place. A longer maximum also raises
+  the credit held while the call runs; the unused part comes back when the
+  call ends.
 
 ## Billing
 
