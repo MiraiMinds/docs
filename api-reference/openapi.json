@@ -239,7 +239,7 @@
                     "value": {
                       "error": {
                         "code": "invalid_request",
-                        "message": "unknown voice_id \"anushka\" — voice.voice_id must be one of ashu, neha, sameer, shruti"
+                        "message": "unknown voice_id \"anushka\" — voice.voice_id must be one of ami, anjali, ankit, ashu, munshi, neha, sameer, shruti, tanvi or one of your custom voices (GET /v2/custom-voices)"
                       }
                     }
                   }
@@ -31341,6 +31341,21 @@
                     "value": {
                       "data": [
                         {
+                          "voice_id": "ankit",
+                          "name": "अंकित",
+                          "language": "hi"
+                        },
+                        {
+                          "voice_id": "anjali",
+                          "name": "अंजलि",
+                          "language": "hi"
+                        },
+                        {
+                          "voice_id": "ami",
+                          "name": "अमी",
+                          "language": "hi"
+                        },
+                        {
                           "voice_id": "ashu",
                           "name": "आशु",
                           "language": "hi"
@@ -31358,6 +31373,16 @@
                         {
                           "voice_id": "sameer",
                           "name": "समीर",
+                          "language": "hi"
+                        },
+                        {
+                          "voice_id": "munshi",
+                          "name": "मुंशी",
+                          "language": "hi"
+                        },
+                        {
+                          "voice_id": "tanvi",
+                          "name": "तन्वी",
                           "language": "hi"
                         }
                       ]
@@ -31571,7 +31596,7 @@
                     "value": {
                       "error": {
                         "code": "invalid_request",
-                        "message": "voice 'anushka' is not available. Use 'ashu' or 'neha' or 'shruti' or 'sameer'."
+                        "message": "voice must be one of ami, anjali, ankit, ashu, munshi, neha, sameer, shruti, tanvi or one of your custom voices (GET /v2/custom-voices)"
                       }
                     }
                   }
