@@ -78,6 +78,7 @@ VOICE_CLONES_PENDING = "no Postman request yet (voice clones; see v2/custom-voic
 PENDING = "no Postman request yet"
 
 SKIP_CONTRACT = {
+    ("GET", "/v2/phone-numbers/advice"): PENDING + " (numbers advice; mirai-voice#1385)",
     ("DELETE", "/v2/voice-clones/{id}"): VOICE_CLONES_PENDING,
     ("DELETE", "/v2/voice-clones/{id}/files/{file_id}"): VOICE_CLONES_PENDING,
     ("GET", "/v2/voice-clones"): VOICE_CLONES_PENDING,
