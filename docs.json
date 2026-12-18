@@ -324,6 +324,9 @@
               "GET /v2/business-verification",
               "PUT /v2/business-verification",
               "DELETE /v2/business-verification/documents",
+              "POST /v2/business-verification/invite",
+              "POST /v2/business-verification/invite/resend",
+              "DELETE /v2/business-verification/invite",
               "GET /v2/telephony/onboarding",
               "POST /v2/telephony/onboarding",
               "POST /v2/telephony/onboarding/{onboarding_id}/refresh",
@@ -415,6 +418,7 @@
               "POST /v2/calls/{call_id}/handoffs",
               "GET /v2/calls/{call_id}/handoffs",
               "GET /v2/calls/{call_id}/handoffs/{handoff_id}",
+              "GET /v2/handoffs",
               "POST /v2/calls/{call_id}/handoffs/{handoff_id}/cancel",
               "POST /v2/calls/{call_id}/handoffs/{handoff_id}/end"
             ]

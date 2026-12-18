@@ -49,7 +49,7 @@ Base URL `https://sandbox.voice.miraiminds.co`. All endpoints require
 | Field | Type | Description |
 | :--- | :--- | :--- |
 | `enabled` | boolean | `true` analyses every call this agent finishes. |
-| `prompt` | string | What to look for and how to summarise it. Up to 2,000 characters. Fills in [`{{variables}}`](#variables-in-the-prompt). |
+| `prompt` | string | What to look for and how to summarise it. Up to 8,000 characters. Fills in [`{{variables}}`](#variables-in-the-prompt). |
 | `success_criteria` | string | What makes a call a success. Up to 2,000 characters. Fills in [`{{variables}}`](#variables-in-the-prompt). The verdict is `success`: `true`, `false` or `null` when it cannot be told. |
 | `output_schema` | object | A JSON Schema for the fields to extract, up to 32 properties. The values arrive in `data`. |
 | `outcomes` | array | A fixed list of up to 20 outcomes, one of which each call gets. See [Outcomes](#outcomes). |

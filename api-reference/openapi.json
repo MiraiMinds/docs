@@ -79,11 +79,11 @@
     },
     {
       "name": "Webhooks",
-      "description": "Get call events at your own HTTPS URL, signed, retried and kept for 30 days.\n\n1. [Create a destination](/api-reference/webhooks/create-a-destination) with your URL. Save the `signing_secret` from that answer: it is shown once.\n2. [Subscribe a destination to events](/api-reference/webhooks/subscribe-a-destination-to-events), for one agent or the whole workspace. `call.completed` arrives when a call ends; `call.processing.completed` when the recording, transcript, results and post-call tools have all settled. It and `call.processed` carry the transcript turns and a link to the recording.\n3. [Send a test event](/api-reference/webhooks/send-a-test-event). It is a real POST to your URL with made-up call data and `test: true`. No call is placed.\n\nRented numbers have events too: `phone_number.renewal_upcoming` (7 days and 24 hours before a renewal, with `wallet_covers`, `short_by_paise`, and `reserved` / `reserved_inr` / `reserved_paise`, the amount already set aside for this renewal when the renewal reserve is on), `phone_number.renewed`, `phone_number.released` (`reason` `insufficient_balance` or `cancelled`), `phone_number.purchase_failed` and `phone_number.verification_updated`. `data.workspace_id` names the workspace that holds the number; for a sub-workspace your account's own subscriptions get them as well.\n\nA sub-workspace with a spending limit sends `workspace.spend_limit.warning` (80% of the limit used) and `workspace.spend_limit.reached` (100% used, or the first call refused for the limit), each once per period per limit setting, to the brand's subscriptions and your account's. The envelope's `workspace_id` is the workspace receiving that copy; `data.workspace_id` is always the brand and `data.parent_id` your account. `data` also carries `workspace_name`, `spend` (the brand's spend, as [Get a sub-workspace's spend](/api-reference/sub-workspaces/get-a-sub-workspaces-spend) returns it) and, when a refused call triggered it, `call.id`. Email destinations can take them.\n\nEvery request carries `X-Mirai-Signature: t=<unix>,v1=<hex>`, an HMAC-SHA256 of `<unix>.<raw body>`, and `X-Mirai-Signed-With`, which names the secret that signed it. A destination's requests are signed with its own Destination secret; the `webhook_url` you pass when creating a call is signed with your Call webhook secret, the one shown with your API keys. A URL that is both gets each event once, with one secret. Delivery is at least once, so keep each event `id` and skip ones you've already handled.\n\nChanges send the resource's current `revision` (`if_revision`); a stale one is a 409 and changes nothing. Until the webhook release reaches your workspace these routes answer 404. The same settings are in the console under Webhooks, and on each agent in Agent Studio."
+      "description": "Get call events at your own HTTPS URL, signed, retried and kept for 30 days.\n\n1. [Create a destination](/api-reference/webhooks/create-a-destination) with your URL. Save the `signing_secret` from that answer: it is shown once.\n2. [Subscribe a destination to events](/api-reference/webhooks/subscribe-a-destination-to-events), for one agent or the whole workspace. `call.completed` arrives when a call ends; `call.processing.completed` when the recording, transcript, results and post-call tools have all settled.\n3. [Send a test event](/api-reference/webhooks/send-a-test-event). It is a real POST to your URL with made-up call data and `test: true`. No call is placed.\n\nRented numbers have events too: `phone_number.renewal_upcoming` (7 days and 24 hours before a renewal, with `wallet_covers`, `short_by_paise`, and `reserved` / `reserved_inr` / `reserved_paise`, the amount already set aside for this renewal when the renewal reserve is on), `phone_number.renewed`, `phone_number.released` (`reason` `insufficient_balance` or `cancelled`), `phone_number.purchase_failed` and `phone_number.verification_updated`. `data.workspace_id` names the workspace that holds the number; for a sub-workspace your account's own subscriptions get them as well.\n\nA sub-workspace with a spending limit sends `workspace.spend_limit.warning` (80% of the limit used) and `workspace.spend_limit.reached` (100% used, or the first call refused for the limit), each once per period per limit setting, to the brand's subscriptions and your account's. The envelope's `workspace_id` is the workspace receiving that copy; `data.workspace_id` is always the brand and `data.parent_id` your account. `data` also carries `workspace_name`, `spend` (the brand's spend, as [Get a sub-workspace's spend](/api-reference/sub-workspaces/get-a-sub-workspaces-spend) returns it) and, when a refused call triggered it, `call.id`. Email destinations can take them.\n\nEvery request carries `X-Mirai-Signature: t=<unix>,v1=<hex>`, an HMAC-SHA256 of `<unix>.<raw body>`, and `X-Mirai-Signed-With`, which names the secret that signed it. A destination's requests are signed with its own Destination secret; the `webhook_url` you pass when creating a call is signed with your Call webhook secret, the one shown with your API keys. A URL that is both gets each event once, with one secret. Delivery is at least once, so keep each event `id` and skip ones you've already handled.\n\nChanges send the resource's current `revision` (`if_revision`); a stale one is a 409 and changes nothing. Until the webhook release reaches your workspace these routes answer 404. The same settings are in the console under Webhooks, and on each agent in Agent Studio."
     },
     {
       "name": "Human takeover",
-      "description": "A person from your team takes over a live call. When they join, the agent introduces them to the caller in one short line (or the caller hears your `announce` line, if you send one) and stops speaking; the person talks to the caller, and when the person hangs up the call ends (`ended_reason: transferred`). If nobody joins, the caller carries on with the agent. On a number rented from Mirai the agent can leave once the person joins, and the caller can hear a ringtone while we ring them: see *Hand over and leave*.\n\nTwo ways to bring the person in, picked with `connect.type`:\n\n* `dial_in` (the default): the person dials the call's own number (`connect.dial`) from the handoff number before `expires_at`. Made for an owner who taps *take over* in your app and calls in.\n* `dial_out`: Mirai rings the number in `connect.to` from the call's own number (`connect.from`, the caller ID they see) and joins them when they pick up. Made for bringing a colleague in. Only when you send it.\n\nWorks on phone calls on your own numbers (rented from Mirai, from your own telco account, a SIP trunk or a managed carrier) and on web calls (browser, test links). A web call has no number to dial in to, so the person is always rung (`dial_out`, the default there; `dial_in` is `400 unsupported_connect`), from the agent's `calls_from` number, else a Mirai number. Not on the Mirai shared line, WhatsApp or realtime sessions (`400 unsupported_channel`). On a sub-workspace's call, only the parent's key with the `Mirai-Workspace` header may use these routes (`403 parent_account_required`).\n\nThe agent can start the same `dial_out` takeover itself with the `transfer_call` tool (see Tools): the handoff then has `initiator: agent`."
+      "description": "A person from your team takes over a live call. When they join, the agent introduces them to the caller in one short line (or the caller hears your `announce` line, if you send one) and stops speaking; the person talks to the caller, and when the person hangs up the call ends (`ended_reason: transferred`). If nobody joins, the caller carries on with the agent. On a number rented from Mirai the agent can leave once the person joins, and the caller can hear a ringtone while we ring them: see *Hand over and leave*.\n\nTwo ways to bring the person in, picked with `connect.type`:\n\n* `dial_in` (the default): the person dials the call's own number (`connect.dial`) from the handoff number before `expires_at`. Made for an owner who taps *take over* in your app and calls in.\n* `dial_out`: Mirai rings the number in `connect.to` from the call's own number (`connect.from`, the caller ID they see) and joins them when they pick up. Made for bringing a colleague in. Only when you send it.\n\nWorks on phone calls on your own numbers (rented from Mirai, from your own telco account, a SIP trunk or a managed carrier) and on web calls (browser, test links). A web call has no number to dial in to, so the person is always rung (`dial_out`, the default there; `dial_in` is `400 unsupported_connect`), from the agent's `calls_from` number, else a Mirai number. Not on the Mirai shared line, WhatsApp or realtime sessions (`400 unsupported_channel`). On a sub-workspace's call, only the parent's key with the `Mirai-Workspace` header may use these routes (`403 parent_account_required`).\n\nThe agent can start the same `dial_out` takeover itself with the `transfer_call` tool (see Tools): the handoff then has `initiator: agent`.\n\n**Ask the team** (`mode: consult`) is the other kind of handoff: the agent rings a teammate with one short question while the caller stays with the agent, hears the answer and tells the caller. The caller never hears the side call. The agent asks with the `ask_team` tool; your app can ask too (*Ask the team a question*). [List team answers](/api-reference/human-takeover/list-team-answers) is every question and answer, per agent."
     },
     {
       "name": "Transfer with SIP REFER",
@@ -897,8 +897,8 @@
                                 "type": "object"
                               },
                               "prompt": {
-                                "description": "What the analysis should summarise or extract, in your words: the instruction the model reads beside the transcript. At most 2000 characters. {{variable}} placeholders render with the same rules as system_prompt: the call's variables (for example {{customer_name}}) and pre-call tool outputs as {{tool_name.key}}. A placeholder with no value renders empty. For example: Write the summary in {{summary_language}}.",
-                                "maxLength": 2000,
+                                "description": "What the analysis should summarise or extract, in your words: the instruction the model reads beside the transcript. At most 8000 characters. {{variable}} placeholders render with the same rules as system_prompt: the call's variables (for example {{customer_name}}) and pre-call tool outputs as {{tool_name.key}}. A placeholder with no value renders empty. For example: Write the summary in {{summary_language}}.",
+                                "maxLength": 8000,
                                 "type": "string"
                               },
                               "success_criteria": {
@@ -953,7 +953,7 @@
                         ]
                       },
                       "behavior": {
-                        "description": "How the agent takes turns with the caller, whether it knows the date, and what it does when the caller goes quiet. Unlike other nested blocks, PATCH merges it field by field: omitted fields keep their current value and {} changes nothing; a sent pass_through replaces the whole list. null resets it to the defaults (interruptions normal, adaptive_interruptions true, pass_through [], date_awareness true, silence_wait_secs 10, silence_check_ins 1, silence_mode check_in, silence_hang_up true, silence_timeout_secs 30).",
+                        "description": "How the agent takes turns with the caller, whether it knows the date, what it does when the caller goes quiet, and who speaks first. Unlike other nested blocks, PATCH merges it field by field: omitted fields keep their current value and {} changes nothing; a sent pass_through replaces the whole list. null resets it to the defaults (interruptions normal, adaptive_interruptions true, pass_through [], date_awareness true, silence_wait_secs 10, silence_check_ins 1, silence_mode check_in, silence_hang_up true, silence_timeout_secs 30, speaks_first agent).",
                         "oneOf": [
                           {
                             "type": "null"
@@ -1030,6 +1030,15 @@
                                 "maximum": 60,
                                 "minimum": 5,
                                 "type": "integer"
+                              },
+                              "speaks_first": {
+                                "default": "agent",
+                                "description": "Who speaks first when a call connects. agent (the default, and the behaviour before this setting existed): the agent says its first_message as soon as the call connects. human: on an outgoing call (POST /v2/calls, a campaign, a callback) and on a browser (web) or text call, the agent waits for the person who picked up to speak first, the way a human telecaller lets the other side say hello, then says its first_message (a call's own first_message when one was sent); if the person says nothing for silence_wait_secs, it says it anyway. Use human when your carrier reports a call as answered while the phone is still ringing, so the opening line is never spoken into the ringing and lost. Incoming calls are answered with the first_message whatever this says. On a flow agent the start node's greeting waits the same way. A realtime session never plays the first_message either way. Trimmed and lower-cased; any other value, including an empty string, is 400 invalid_request naming behavior.speaks_first.",
+                                "enum": [
+                                  "agent",
+                                  "human"
+                                ],
+                                "type": "string"
                               }
                             },
                             "type": "object"
@@ -3663,7 +3672,7 @@
                     "type": "boolean"
                   },
                   "first_message": {
-                    "description": "Replaces the agent's opening line for this call only. {{var}} placeholders are substituted and validated like the agent's first_message. Not accepted for channel realtime.",
+                    "description": "Replaces the agent's opening line for this call only. {{var}} placeholders are substituted and validated like the agent's first_message. When the agent's behavior.speaks_first is human it is still the opening line, said once the person who picked up has spoken first. Not accepted for channel realtime.",
                     "maxLength": 500,
                     "minLength": 1,
                     "type": "string"
@@ -4251,6 +4260,16 @@
               "pattern": "^(connected|not_answered|failed|stopped|in_progress|other)(,(connected|not_answered|failed|stopped|in_progress|other))*$",
               "type": "string"
             }
+          },
+          {
+            "in": "query",
+            "name": "interest",
+            "required": false,
+            "schema": {
+              "description": "One or more of hot, warm, cold, not_interested, not_applicable, unclear (the call insights' interest), comma-separated. Only calls whose completed analysis has call insights match.",
+              "pattern": "^(hot|warm|cold|not_interested|not_applicable|unclear)(,(hot|warm|cold|not_interested|not_applicable|unclear))*$",
+              "type": "string"
+            }
           }
         ],
         "responses": {
@@ -4639,6 +4658,16 @@
             "schema": {
               "description": "One or more of connected, not_answered, failed, stopped, in_progress, other, comma-separated.",
               "pattern": "^(connected|not_answered|failed|stopped|in_progress|other)(,(connected|not_answered|failed|stopped|in_progress|other))*$",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "interest",
+            "required": false,
+            "schema": {
+              "description": "One or more of hot, warm, cold, not_interested, not_applicable, unclear (the call insights' interest), comma-separated. Only calls whose completed analysis has call insights match.",
+              "pattern": "^(hot|warm|cold|not_interested|not_applicable|unclear)(,(hot|warm|cold|not_interested|not_applicable|unclear))*$",
               "type": "string"
             }
           },
@@ -6322,6 +6351,9 @@
                     },
                     "type": "object"
                   },
+                  "consult_max_secs": {
+                    "type": "integer"
+                  },
                   "hold": {
                     "type": "string"
                   },
@@ -6333,6 +6365,9 @@
                     "type": "object"
                   },
                   "mode": {
+                    "type": "string"
+                  },
+                  "question": {
                     "type": "string"
                   },
                   "ttl_secs": {
@@ -6411,6 +6446,21 @@
                     "instruction": "Tell the caller you are connecting them to sales and to stay on the line.",
                     "metadata": {
                       "ticket": "SUP-4413"
+                    }
+                  }
+                },
+                "Ask the team a question": {
+                  "summary": "Ask the team a question",
+                  "value": {
+                    "mode": "consult",
+                    "connect": {
+                      "type": "dial_out",
+                      "to": "+919823456789"
+                    },
+                    "question": "Ravi wants to know if the east-facing 2BHK in Tower B is still available, and its price.",
+                    "consult_max_secs": 45,
+                    "metadata": {
+                      "ticket": "SUP-4414"
                     }
                   }
                 }
@@ -6531,6 +6581,34 @@
                         "size": 3
                       }
                     }
+                  },
+                  "Ringing your teammate": {
+                    "summary": "201 — ringing your teammate",
+                    "value": {
+                      "id": "hof_01K2M6D7F9H1K3M5P7R9T1V3X5",
+                      "object": "handoff",
+                      "call_id": "call_01K2M4RB8CDEFGHJKMNPQRST",
+                      "mode": "consult",
+                      "ai": "on",
+                      "initiator": "api",
+                      "connect": {
+                        "type": "dial_out",
+                        "to": "+919823456789",
+                        "from": "+918047360814"
+                      },
+                      "state": "armed",
+                      "after_human": "resume",
+                      "created_at": "2026-11-16T10:08:00.012Z",
+                      "expires_at": "2026-11-16T10:08:20.012Z",
+                      "metadata": {
+                        "ticket": "SUP-4414"
+                      },
+                      "consult": {
+                        "question": "Ravi wants to know if the east-facing 2BHK in Tower B is still available, and its price.",
+                        "answer": "",
+                        "max_secs": 45
+                      }
+                    }
                   }
                 }
               }
@@ -6585,6 +6663,15 @@
                         "message": "connect.to as a list rings the numbers one at a time: send connect.type dial_out"
                       }
                     }
+                  },
+                  "No question": {
+                    "summary": "400 — no question",
+                    "value": {
+                      "error": {
+                        "code": "invalid_request",
+                        "message": "question is required for mode consult: what to ask the team, at most 300 characters"
+                      }
+                    }
                   }
                 }
               }
@@ -6637,6 +6724,15 @@
                       "error": {
                         "code": "handoff_unavailable",
                         "message": "the call to the handoff number could not be placed; the caller is still with the agent"
+                      }
+                    }
+                  },
+                  "A handoff is already under way": {
+                    "summary": "409 — a handoff is already under way",
+                    "value": {
+                      "error": {
+                        "code": "handoff_in_progress",
+                        "message": "the agent is asking the team a question on this call (hof_01K2M6D7F9H1K3M5P7R9T1V3X5): wait for it to finish, or cancel it first"
                       }
                     }
                   }
@@ -6733,7 +6829,7 @@
       "get": {
         "operationId": "get_call_handoff",
         "summary": "Get a takeover",
-        "description": "One takeover. `state` is `armed` (for `dial_out`: ringing), `connecting`, `active` or `ended`; once ended, `outcome` (`completed`, `failed`, `cancelled`, `expired`) and `reason` say how. A `dial_out` ring that nobody answered is `failed` with `reason: no_answer` (`busy` when the line was busy); one that could not be placed, `dial_failed`. A ring of a list carries `sequence`.",
+        "description": "One takeover. `state` is `armed` (for `dial_out`: ringing), `connecting`, `active` or `ended`; once ended, `outcome` (`completed`, `failed`, `cancelled`, `expired`) and `reason` say how. A `dial_out` ring that nobody answered is `failed` with `reason: no_answer` (`busy` when the line was busy); one that could not be placed, `dial_failed`. A ring of a list carries `sequence`.\n\nAsk the team (`mode: consult`) adds `consult`: the `question`, the teammate's `answer` (empty when there was none) and its `outcome`: `answered`, `no_answer_given`, `teammate_hung_up`, `timeout`, `caller_gone`, `teammate_wants_call` or `failed`; for a ring nobody answered, the ring's own reason (`no_answer`, `busy`, `expired`).",
         "tags": [
           "Human takeover"
         ],
@@ -6821,6 +6917,39 @@
                       "reason": "no_answer",
                       "ended_at": "2026-11-16T10:08:38.540Z"
                     }
+                  },
+                  "Ask the team: answered": {
+                    "summary": "200 — Ask the team: answered",
+                    "value": {
+                      "id": "hof_01K2M6D7F9H1K3M5P7R9T1V3X5",
+                      "object": "handoff",
+                      "call_id": "call_01K2M4RB8CDEFGHJKMNPQRST",
+                      "mode": "consult",
+                      "ai": "on",
+                      "initiator": "agent",
+                      "connect": {
+                        "type": "dial_out",
+                        "to": "+919823456789",
+                        "from": "+918047360814"
+                      },
+                      "state": "ended",
+                      "after_human": "resume",
+                      "created_at": "2026-11-16T10:08:00.012Z",
+                      "expires_at": "2026-11-16T10:08:20.012Z",
+                      "outcome": "completed",
+                      "reason": "answered",
+                      "joined_at": "2026-11-16T10:08:11.204Z",
+                      "ended_at": "2026-11-16T10:08:43.610Z",
+                      "duration_secs": 32,
+                      "consult": {
+                        "question": "Ravi wants to know if the east-facing 2BHK in Tower B is still available, and its price.",
+                        "answer": "Yes, one is left on the 9th floor, at 82 lakh all inclusive.",
+                        "outcome": "answered",
+                        "max_secs": 45,
+                        "turns": 2,
+                        "secs": 31.4
+                      }
+                    }
                   }
                 }
               }
@@ -6838,6 +6967,100 @@
                         "code": "not_found",
                         "message": "no handoff hof_01K2M6A1B3C5D7E9F1G3H5J7K9 on call call_01K2M4RB8CDEFGHJKMNPQRST"
                       }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v2/handoffs": {
+      "get": {
+        "operationId": "list_handoffs",
+        "summary": "List team answers",
+        "description": "Every question your agents asked your team with Ask the team, newest first, answered or not: the question, the teammate's answer, how it went (`outcome`, as on [Get a takeover](/api-reference/human-takeover/get-a-takeover)), how long the side call ran (`secs`) and the call it was on. Good answers are worth adding to the agent's knowledge base, so the next caller gets the answer without a call to the team. `next_cursor` is empty on the last page.",
+        "tags": [
+          "Human takeover"
+        ],
+        "parameters": [
+          {
+            "name": "mode",
+            "in": "query",
+            "required": false,
+            "description": "Ask the team side calls only.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "consult"
+          },
+          {
+            "name": "agent_id",
+            "in": "query",
+            "required": false,
+            "description": "One agent's. Leave it out for every agent's.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "agt_01K2M4P7QRSTVWXYZ0A1B2C3"
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "description": "1 to 100.",
+            "schema": {
+              "maximum": 100,
+              "minimum": 1,
+              "type": "integer"
+            },
+            "example": 25
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "description": "The previous page's `next_cursor`.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "One answered, one nobody picked up",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "One answered, one nobody picked up": {
+                    "summary": "200 — one answered, one nobody picked up",
+                    "value": {
+                      "object": "list",
+                      "data": [
+                        {
+                          "id": "hof_01K2M6D7F9H1K3M5P7R9T1V3X5",
+                          "call_id": "call_01K2M4RB8CDEFGHJKMNPQRST",
+                          "agent_id": "agt_01K2M4P7QRSTVWXYZ0A1B2C3",
+                          "created_at": "2026-11-16T10:08:00.012Z",
+                          "outcome": "answered",
+                          "question": "Ravi wants to know if the east-facing 2BHK in Tower B is still available, and its price.",
+                          "answer": "Yes, one is left on the 9th floor, at 82 lakh all inclusive.",
+                          "secs": 31.4
+                        },
+                        {
+                          "id": "hof_01K2KZ8M0P2R4T6V8X0Z2B4D6F",
+                          "call_id": "call_01K2KZ7J9K1M3N5P7Q9R1S3T5V",
+                          "agent_id": "agt_01K2M4P7QRSTVWXYZ0A1B2C3",
+                          "created_at": "2026-11-15T17:42:10.530Z",
+                          "outcome": "no_answer",
+                          "question": "Can we offer a site visit this Sunday before 11 am?",
+                          "answer": "",
+                          "secs": 0
+                        }
+                      ],
+                      "has_more": true,
+                      "next_cursor": "MTc2MzIyODEzMDUzMDAwMC5ob2ZfMDFLMktaOE0wUDJSNFQ2VjhYMFoyQjREN0Y"
                     }
                   }
                 }
@@ -10116,7 +10339,7 @@
       "get": {
         "operationId": "get_tool_catalog",
         "summary": "Get tool catalog",
-        "description": "What a tool can be. `data` lists the `http` kind and each builtin (`skip_call`, `end_call`, `schedule_callback`, `webhook`, `transfer_call`, plus `send_dtmf`, which is listed but not available yet) with its phases, settings schema and defaults. `phases` gives each phase's timeouts, retries and tool limit; `namespaces`, `operators` and `filters` are what templates and conditions can use.\n\n`model` and `native_tool_calls` tell you whether your tier's model can take on-call tools with arguments. Read-only, and calls nothing.",
+        "description": "What a tool can be. `data` lists the `http` kind and each builtin (`skip_call`, `end_call`, `schedule_callback`, `webhook`, `transfer_call`, `ask_team`, plus `send_dtmf`, which is listed but not available yet) with its phases, settings schema and defaults. `phases` gives each phase's timeouts, retries and tool limit; `namespaces`, `operators` and `filters` are what templates and conditions can use.\n\n`model` and `native_tool_calls` tell you whether your tier's model can take on-call tools with arguments. Read-only, and calls nothing.",
         "tags": [
           "Tools and secrets"
         ],
@@ -10276,6 +10499,48 @@
                           "defaults": {
                             "ring_secs": 45,
                             "timeout_ms": 20000
+                          },
+                          "tiers": [
+                            "t1",
+                            "t3",
+                            "t5"
+                          ],
+                          "available": true
+                        },
+                        {
+                          "name": "ask_team",
+                          "kind": "builtin",
+                          "phases": [
+                            "on_call"
+                          ],
+                          "summary": "Ask the team: the agent rings a teammate with a quick question, then tells the caller the answer. The caller stays with the agent the whole time and never hears the side call. Phone and web calls.",
+                          "config_schema": {
+                            "type": "object",
+                            "properties": {
+                              "to": {
+                                "type": "string",
+                                "pattern": "^\\+91[1-9][0-9]{9}$",
+                                "description": "The number to ring. Leave it empty to ring the agent's handoff number."
+                              },
+                              "ring_secs": {
+                                "type": "integer",
+                                "minimum": 10,
+                                "maximum": 45,
+                                "default": 20,
+                                "description": "How long to ring each number, in seconds."
+                              },
+                              "max_secs": {
+                                "type": "integer",
+                                "minimum": 20,
+                                "maximum": 90,
+                                "default": 45,
+                                "description": "The longest the side call runs once the teammate answers, in seconds."
+                              }
+                            }
+                          },
+                          "defaults": {
+                            "ring_secs": 20,
+                            "max_secs": 45
                           },
                           "tiers": [
                             "t1",
@@ -13183,8 +13448,8 @@
                       "additionalProperties": false,
                       "properties": {
                         "field": {
-                          "description": "What to test: analysis.success, analysis.outcome, analysis.data.<result field>, call.campaign_id, call.direction, call.channel, call.status, call.ended_reason or call.metadata.<key>.",
-                          "pattern": "^(analysis\\.(success|outcome|data(\\.[A-Za-z0-9_][A-Za-z0-9_-]{0,63}){1,3})|call\\.(campaign_id|direction|channel|status|ended_reason|metadata\\.[A-Za-z0-9_][A-Za-z0-9_-]{0,63}))$",
+                          "description": "What to test: analysis.success, analysis.outcome, analysis.data.<result field>, analysis.insights.<insight> (agent_score, ai_reaction, call_type, decision_maker, emotion, interest, language, next_action, preferred_language, sentiment, sentiment_trend, sophistication), call.campaign_id, call.direction, call.channel, call.status, call.ended_reason or call.metadata.<key>.",
+                          "pattern": "^(analysis\\.(success|outcome|data(\\.[A-Za-z0-9_][A-Za-z0-9_-]{0,63}){1,3}|insights\\.(agent_score|ai_reaction|call_type|decision_maker|emotion|interest|language|next_action|preferred_language|sentiment|sentiment_trend|sophistication))|call\\.(campaign_id|direction|channel|status|ended_reason|metadata\\.[A-Za-z0-9_][A-Za-z0-9_-]{0,63}))$",
                           "type": "string"
                         },
                         "in": {
@@ -13291,8 +13556,8 @@
                         "additionalProperties": false,
                         "properties": {
                           "field": {
-                            "description": "What to test: analysis.success, analysis.outcome, analysis.data.<result field>, call.campaign_id, call.direction, call.channel, call.status, call.ended_reason or call.metadata.<key>.",
-                            "pattern": "^(analysis\\.(success|outcome|data(\\.[A-Za-z0-9_][A-Za-z0-9_-]{0,63}){1,3})|call\\.(campaign_id|direction|channel|status|ended_reason|metadata\\.[A-Za-z0-9_][A-Za-z0-9_-]{0,63}))$",
+                            "description": "What to test: analysis.success, analysis.outcome, analysis.data.<result field>, analysis.insights.<insight> (agent_score, ai_reaction, call_type, decision_maker, emotion, interest, language, next_action, preferred_language, sentiment, sentiment_trend, sophistication), call.campaign_id, call.direction, call.channel, call.status, call.ended_reason or call.metadata.<key>.",
+                            "pattern": "^(analysis\\.(success|outcome|data(\\.[A-Za-z0-9_][A-Za-z0-9_-]{0,63}){1,3}|insights\\.(agent_score|ai_reaction|call_type|decision_maker|emotion|interest|language|next_action|preferred_language|sentiment|sentiment_trend|sophistication))|call\\.(campaign_id|direction|channel|status|ended_reason|metadata\\.[A-Za-z0-9_][A-Za-z0-9_-]{0,63}))$",
                             "type": "string"
                           },
                           "in": {
@@ -13480,8 +13745,8 @@
                               "additionalProperties": false,
                               "properties": {
                                 "field": {
-                                  "description": "What to test: analysis.success, analysis.outcome, analysis.data.<result field>, call.campaign_id, call.direction, call.channel, call.status, call.ended_reason or call.metadata.<key>.",
-                                  "pattern": "^(analysis\\.(success|outcome|data(\\.[A-Za-z0-9_][A-Za-z0-9_-]{0,63}){1,3})|call\\.(campaign_id|direction|channel|status|ended_reason|metadata\\.[A-Za-z0-9_][A-Za-z0-9_-]{0,63}))$",
+                                  "description": "What to test: analysis.success, analysis.outcome, analysis.data.<result field>, analysis.insights.<insight> (agent_score, ai_reaction, call_type, decision_maker, emotion, interest, language, next_action, preferred_language, sentiment, sentiment_trend, sophistication), call.campaign_id, call.direction, call.channel, call.status, call.ended_reason or call.metadata.<key>.",
+                                  "pattern": "^(analysis\\.(success|outcome|data(\\.[A-Za-z0-9_][A-Za-z0-9_-]{0,63}){1,3}|insights\\.(agent_score|ai_reaction|call_type|decision_maker|emotion|interest|language|next_action|preferred_language|sentiment|sentiment_trend|sophistication))|call\\.(campaign_id|direction|channel|status|ended_reason|metadata\\.[A-Za-z0-9_][A-Za-z0-9_-]{0,63}))$",
                                   "type": "string"
                                 },
                                 "in": {
@@ -13653,8 +13918,8 @@
                         "additionalProperties": false,
                         "properties": {
                           "field": {
-                            "description": "What to test: analysis.success, analysis.outcome, analysis.data.<result field>, call.campaign_id, call.direction, call.channel, call.status, call.ended_reason or call.metadata.<key>.",
-                            "pattern": "^(analysis\\.(success|outcome|data(\\.[A-Za-z0-9_][A-Za-z0-9_-]{0,63}){1,3})|call\\.(campaign_id|direction|channel|status|ended_reason|metadata\\.[A-Za-z0-9_][A-Za-z0-9_-]{0,63}))$",
+                            "description": "What to test: analysis.success, analysis.outcome, analysis.data.<result field>, analysis.insights.<insight> (agent_score, ai_reaction, call_type, decision_maker, emotion, interest, language, next_action, preferred_language, sentiment, sentiment_trend, sophistication), call.campaign_id, call.direction, call.channel, call.status, call.ended_reason or call.metadata.<key>.",
+                            "pattern": "^(analysis\\.(success|outcome|data(\\.[A-Za-z0-9_][A-Za-z0-9_-]{0,63}){1,3}|insights\\.(agent_score|ai_reaction|call_type|decision_maker|emotion|interest|language|next_action|preferred_language|sentiment|sentiment_trend|sophistication))|call\\.(campaign_id|direction|channel|status|ended_reason|metadata\\.[A-Za-z0-9_][A-Za-z0-9_-]{0,63}))$",
                             "type": "string"
                           },
                           "in": {
@@ -13817,8 +14082,8 @@
                       "additionalProperties": false,
                       "properties": {
                         "field": {
-                          "description": "What to test: analysis.success, analysis.outcome, analysis.data.<result field>, call.campaign_id, call.direction, call.channel, call.status, call.ended_reason or call.metadata.<key>.",
-                          "pattern": "^(analysis\\.(success|outcome|data(\\.[A-Za-z0-9_][A-Za-z0-9_-]{0,63}){1,3})|call\\.(campaign_id|direction|channel|status|ended_reason|metadata\\.[A-Za-z0-9_][A-Za-z0-9_-]{0,63}))$",
+                          "description": "What to test: analysis.success, analysis.outcome, analysis.data.<result field>, analysis.insights.<insight> (agent_score, ai_reaction, call_type, decision_maker, emotion, interest, language, next_action, preferred_language, sentiment, sentiment_trend, sophistication), call.campaign_id, call.direction, call.channel, call.status, call.ended_reason or call.metadata.<key>.",
+                          "pattern": "^(analysis\\.(success|outcome|data(\\.[A-Za-z0-9_][A-Za-z0-9_-]{0,63}){1,3}|insights\\.(agent_score|ai_reaction|call_type|decision_maker|emotion|interest|language|next_action|preferred_language|sentiment|sentiment_trend|sophistication))|call\\.(campaign_id|direction|channel|status|ended_reason|metadata\\.[A-Za-z0-9_][A-Za-z0-9_-]{0,63}))$",
                           "type": "string"
                         },
                         "in": {
@@ -13919,8 +14184,8 @@
                         "additionalProperties": false,
                         "properties": {
                           "field": {
-                            "description": "What to test: analysis.success, analysis.outcome, analysis.data.<result field>, call.campaign_id, call.direction, call.channel, call.status, call.ended_reason or call.metadata.<key>.",
-                            "pattern": "^(analysis\\.(success|outcome|data(\\.[A-Za-z0-9_][A-Za-z0-9_-]{0,63}){1,3})|call\\.(campaign_id|direction|channel|status|ended_reason|metadata\\.[A-Za-z0-9_][A-Za-z0-9_-]{0,63}))$",
+                            "description": "What to test: analysis.success, analysis.outcome, analysis.data.<result field>, analysis.insights.<insight> (agent_score, ai_reaction, call_type, decision_maker, emotion, interest, language, next_action, preferred_language, sentiment, sentiment_trend, sophistication), call.campaign_id, call.direction, call.channel, call.status, call.ended_reason or call.metadata.<key>.",
+                            "pattern": "^(analysis\\.(success|outcome|data(\\.[A-Za-z0-9_][A-Za-z0-9_-]{0,63}){1,3}|insights\\.(agent_score|ai_reaction|call_type|decision_maker|emotion|interest|language|next_action|preferred_language|sentiment|sentiment_trend|sophistication))|call\\.(campaign_id|direction|channel|status|ended_reason|metadata\\.[A-Za-z0-9_][A-Za-z0-9_-]{0,63}))$",
                             "type": "string"
                           },
                           "in": {
@@ -21286,7 +21551,7 @@
                     "type": "string"
                   },
                   "connection_id": {
-                    "description": "A Tata Smartflo connection of yours.",
+                    "description": "A Tata Smartflo or Exotel connection of yours.",
                     "type": "string"
                   },
                   "numbers": {
@@ -23726,6 +23991,366 @@
         }
       }
     },
+    "/v2/business-verification/invite": {
+      "post": {
+        "operationId": "invite_signatory",
+        "summary": "Invite your signatory",
+        "description": "Names the person who signs for your business and emails them a link, valid for 7 days. With no sign-in they confirm their details and the business's, verify with Aadhaar through DigiLocker and upload an authority letter signed and sealed by a director, partner or proprietor. We check the letter and mark the business verified for 12 months. The answer is the verification's `cycle`, as [Get business details](/api-reference/telephony/get-business-details) returns it where verification links are on for your workspace.\n\nSending again starts the cycle over with the new signatory, and any earlier link stops working. A partner account invites a brand's signatory with its own key and the `Mirai-Workspace` header.\n\nNothing waits on this: renting numbers, going live and calling work the same before and after the due date.\n\nErrors: 400 `invalid_signatory` (a field is missing or wrong), 403 `invites_off` (verification links aren't on for this workspace yet) and 409 `cycle_in_review` (we're checking a signed letter; invite again once we're done).",
+        "tags": [
+          "Telephony"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "signatory": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "designation": {
+                        "type": "string"
+                      },
+                      "email": {
+                        "type": "string"
+                      },
+                      "name": {
+                        "type": "string"
+                      },
+                      "phone": {
+                        "type": "string"
+                      }
+                    },
+                    "type": "object"
+                  }
+                },
+                "required": [
+                  "signatory"
+                ],
+                "type": "object"
+              },
+              "examples": {
+                "Invite your signatory": {
+                  "summary": "Invite your signatory",
+                  "value": {
+                    "signatory": {
+                      "name": "Asha Rao",
+                      "designation": "Director",
+                      "email": "asha@example.com",
+                      "phone": "+919876543210"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Link sent",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "Link sent": {
+                    "summary": "201 — link sent",
+                    "value": {
+                      "id": "bvc_01KCPZ3V7X9B2D4F6H8K0M2P4R",
+                      "kind": "first",
+                      "state": "invited",
+                      "required": true,
+                      "due_at": "2027-01-16T09:30:00Z",
+                      "overdue": false,
+                      "signatory": {
+                        "name": "Asha Rao",
+                        "designation": "Director",
+                        "email": "asha@example.com",
+                        "phone": "+919876543210"
+                      },
+                      "link_sent_at": "2026-12-17T09:30:00Z",
+                      "link_valid_until": "2026-12-24T09:30:00Z",
+                      "verified_at": null,
+                      "valid_until": null,
+                      "review_note": "",
+                      "steps": [
+                        {
+                          "id": "invite",
+                          "title": "Invite",
+                          "owner": "you",
+                          "state": "done",
+                          "at": "2026-12-17T09:30:00Z",
+                          "detail": ""
+                        },
+                        {
+                          "id": "signatory",
+                          "title": "Confirm signatory details",
+                          "owner": "signatory",
+                          "state": "current",
+                          "at": null,
+                          "detail": ""
+                        },
+                        {
+                          "id": "business",
+                          "title": "Confirm business details",
+                          "owner": "signatory",
+                          "state": "todo",
+                          "at": null,
+                          "detail": ""
+                        },
+                        {
+                          "id": "verify",
+                          "title": "Verify",
+                          "owner": "signatory",
+                          "state": "todo",
+                          "at": null,
+                          "detail": ""
+                        },
+                        {
+                          "id": "sign",
+                          "title": "Sign",
+                          "owner": "signatory",
+                          "state": "todo",
+                          "at": null,
+                          "detail": ""
+                        },
+                        {
+                          "id": "done",
+                          "title": "Done",
+                          "owner": "mirai",
+                          "state": "todo",
+                          "at": null,
+                          "detail": ""
+                        }
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "A field is wrong",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "A field is wrong": {
+                    "summary": "400 — a field is wrong",
+                    "value": {
+                      "error": {
+                        "code": "invalid_signatory",
+                        "message": "Enter the signatory's email address."
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "A signed letter is being checked",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "A signed letter is being checked": {
+                    "summary": "409 — a signed letter is being checked",
+                    "value": {
+                      "error": {
+                        "code": "cycle_in_review",
+                        "message": "We're checking a signed letter right now."
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "operationId": "cancel_signatory_invite",
+        "summary": "Cancel the signatory link",
+        "description": "Cancels the verification in progress: the signatory's link stops working and the cycle's `state` is `cancelled`. Invite someone again whenever you like.",
+        "tags": [
+          "Telephony"
+        ],
+        "responses": {
+          "200": {
+            "description": "Cancelled",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "Cancelled": {
+                    "summary": "200 — cancelled",
+                    "value": {
+                      "id": "bvc_01KCPZ3V7X9B2D4F6H8K0M2P4R",
+                      "kind": "first",
+                      "state": "cancelled",
+                      "required": true,
+                      "due_at": "2027-01-16T09:30:00Z",
+                      "overdue": false,
+                      "signatory": {
+                        "name": "Asha Rao",
+                        "designation": "Director",
+                        "email": "asha@example.com",
+                        "phone": "+919876543210"
+                      },
+                      "link_sent_at": "2026-12-17T09:30:00Z",
+                      "link_valid_until": null,
+                      "verified_at": null,
+                      "valid_until": null,
+                      "review_note": "",
+                      "steps": [
+                        {
+                          "id": "invite",
+                          "title": "Invite",
+                          "owner": "you",
+                          "state": "current",
+                          "at": null,
+                          "detail": ""
+                        },
+                        {
+                          "id": "signatory",
+                          "title": "Confirm signatory details",
+                          "owner": "signatory",
+                          "state": "todo",
+                          "at": null,
+                          "detail": ""
+                        },
+                        {
+                          "id": "business",
+                          "title": "Confirm business details",
+                          "owner": "signatory",
+                          "state": "todo",
+                          "at": null,
+                          "detail": ""
+                        },
+                        {
+                          "id": "verify",
+                          "title": "Verify",
+                          "owner": "signatory",
+                          "state": "todo",
+                          "at": null,
+                          "detail": ""
+                        },
+                        {
+                          "id": "sign",
+                          "title": "Sign",
+                          "owner": "signatory",
+                          "state": "todo",
+                          "at": null,
+                          "detail": ""
+                        },
+                        {
+                          "id": "done",
+                          "title": "Done",
+                          "owner": "mirai",
+                          "state": "todo",
+                          "at": null,
+                          "detail": ""
+                        }
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v2/business-verification/invite/resend": {
+      "post": {
+        "operationId": "resend_signatory_link",
+        "summary": "Resend the signatory link",
+        "description": "Emails your signatory a new link, valid for 7 days from now. The old link stops working. The answer is the verification's `cycle`.",
+        "tags": [
+          "Telephony"
+        ],
+        "responses": {
+          "200": {
+            "description": "New link sent",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "New link sent": {
+                    "summary": "200 — new link sent",
+                    "value": {
+                      "id": "bvc_01KCPZ3V7X9B2D4F6H8K0M2P4R",
+                      "kind": "first",
+                      "state": "in_progress",
+                      "required": true,
+                      "due_at": "2027-01-16T09:30:00Z",
+                      "overdue": false,
+                      "signatory": {
+                        "name": "Asha Rao",
+                        "designation": "Director",
+                        "email": "asha@example.com",
+                        "phone": "+919876543210"
+                      },
+                      "link_sent_at": "2026-12-17T09:30:00Z",
+                      "link_valid_until": "2026-12-24T09:30:00Z",
+                      "verified_at": null,
+                      "valid_until": null,
+                      "review_note": "",
+                      "steps": [
+                        {
+                          "id": "invite",
+                          "title": "Invite",
+                          "owner": "you",
+                          "state": "done",
+                          "at": "2026-12-17T09:30:00Z",
+                          "detail": ""
+                        },
+                        {
+                          "id": "signatory",
+                          "title": "Confirm signatory details",
+                          "owner": "signatory",
+                          "state": "done",
+                          "at": "2026-12-17T09:30:00Z",
+                          "detail": ""
+                        },
+                        {
+                          "id": "business",
+                          "title": "Confirm business details",
+                          "owner": "signatory",
+                          "state": "done",
+                          "at": "2026-12-17T09:30:00Z",
+                          "detail": ""
+                        },
+                        {
+                          "id": "verify",
+                          "title": "Verify",
+                          "owner": "signatory",
+                          "state": "current",
+                          "at": null,
+                          "detail": ""
+                        },
+                        {
+                          "id": "sign",
+                          "title": "Sign",
+                          "owner": "signatory",
+                          "state": "todo",
+                          "at": null,
+                          "detail": ""
+                        },
+                        {
+                          "id": "done",
+                          "title": "Done",
+                          "owner": "mirai",
+                          "state": "todo",
+                          "at": null,
+                          "detail": ""
+                        }
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v2/telephony/onboarding": {
       "get": {
         "operationId": "get_number_onboarding",
@@ -25029,6 +25654,70 @@
                   "auth_token": {
                     "type": "string"
                   },
+                  "exotel": {
+                    "additionalProperties": false,
+                    "description": "Your Exotel account's credentials and settings (provider exotel), from Exotel Settings → API Settings. account_sid, api_key and api_token are write-only.",
+                    "properties": {
+                      "account_sid": {
+                        "description": "Your Exotel Account SID.",
+                        "maxLength": 64,
+                        "type": "string",
+                        "writeOnly": true
+                      },
+                      "api_key": {
+                        "description": "Your Exotel API key.",
+                        "maxLength": 256,
+                        "type": "string",
+                        "writeOnly": true
+                      },
+                      "api_token": {
+                        "description": "Your Exotel API token.",
+                        "maxLength": 256,
+                        "type": "string",
+                        "writeOnly": true
+                      },
+                      "app_id": {
+                        "description": "Optional: your flow's App ID (a number) or its URL from the Exotel dashboard. The flow needs a Voicebot applet with the connection's voicebot_url. Outgoing calls need it; it can be saved later.",
+                        "maxLength": 300,
+                        "type": "string"
+                      },
+                      "call_type": {
+                        "description": "The category outgoing calls are placed as: trans (transactional, the default) or promo (promotional: 140-series ExoPhones, numbers not on DND, 9 am to 9 pm).",
+                        "enum": [
+                          "trans",
+                          "promo"
+                        ],
+                        "type": "string"
+                      },
+                      "region": {
+                        "description": "Where your Exotel account lives: auto (the default) tries Singapore, then Mumbai.",
+                        "enum": [
+                          "auto",
+                          "singapore",
+                          "mumbai"
+                        ],
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "account_sid",
+                      "api_key",
+                      "api_token"
+                    ],
+                    "type": "object"
+                  },
+                  "kommuno": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "api_key": {
+                        "type": "string"
+                      },
+                      "client_id": {
+                        "type": "string"
+                      }
+                    },
+                    "type": "object"
+                  },
                   "name": {
                     "type": "string"
                   },
@@ -25714,6 +26403,57 @@
               "schema": {
                 "additionalProperties": false,
                 "properties": {
+                  "exotel": {
+                    "additionalProperties": false,
+                    "description": "Changes to an Exotel connection (never together with state).",
+                    "properties": {
+                      "api_key": {
+                        "description": "A new API key, checked with Exotel first.",
+                        "maxLength": 256,
+                        "type": "string",
+                        "writeOnly": true
+                      },
+                      "api_token": {
+                        "description": "A new API token, checked with Exotel first.",
+                        "maxLength": 256,
+                        "type": "string",
+                        "writeOnly": true
+                      },
+                      "app_id": {
+                        "description": "Your flow's App ID or its URL; \"\" removes the flow.",
+                        "maxLength": 300,
+                        "type": "string"
+                      },
+                      "call_type": {
+                        "description": "trans or promo.",
+                        "enum": [
+                          "trans",
+                          "promo"
+                        ],
+                        "type": "string"
+                      },
+                      "rotate_callback_secret": {
+                        "description": "true gives the connection new voicebot_url and status_url; the old ones stop working at once, so put the new Voicebot URL in your flow.",
+                        "type": "boolean"
+                      }
+                    },
+                    "type": "object"
+                  },
+                  "kommuno": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "api_key": {
+                        "type": "string"
+                      },
+                      "client_id": {
+                        "type": "string"
+                      },
+                      "rotate_events_secret": {
+                        "type": "boolean"
+                      }
+                    },
+                    "type": "object"
+                  },
                   "sip": {
                     "additionalProperties": false,
                     "properties": {
@@ -31297,8 +32037,8 @@
                     "type": "object"
                   },
                   "prompt": {
-                    "description": "What the analysis should summarise or extract, in your words: the instruction the model reads beside the transcript. At most 2000 characters. {{variable}} placeholders render with the same rules as system_prompt: the call's variables (for example {{customer_name}}) and pre-call tool outputs as {{tool_name.key}}. A placeholder with no value renders empty. For example: Write the summary in {{summary_language}}.",
-                    "maxLength": 2000,
+                    "description": "What the analysis should summarise or extract, in your words: the instruction the model reads beside the transcript. At most 8000 characters. {{variable}} placeholders render with the same rules as system_prompt: the call's variables (for example {{customer_name}}) and pre-call tool outputs as {{tool_name.key}}. A placeholder with no value renders empty. For example: Write the summary in {{summary_language}}.",
+                    "maxLength": 8000,
                     "type": "string"
                   },
                   "success_criteria": {
@@ -31354,7 +32094,7 @@
           },
           "behavior": {
             "additionalProperties": false,
-            "description": "How the agent takes turns with the caller, whether it knows the date, and what it does when the caller goes quiet. Always present; agents saved before this block or one of its fields existed read back with the defaults.",
+            "description": "How the agent takes turns with the caller, whether it knows the date, what it does when the caller goes quiet, and who speaks first. Always present; agents saved before this block or one of its fields existed read back with the defaults.",
             "properties": {
               "adaptive_interruptions": {
                 "default": true,
@@ -31421,6 +32161,15 @@
                 "maximum": 60,
                 "minimum": 5,
                 "type": "integer"
+              },
+              "speaks_first": {
+                "default": "agent",
+                "description": "Who speaks first when a call connects. agent (the default, and the behaviour before this setting existed): the agent says its first_message as soon as the call connects. human: on an outgoing call (POST /v2/calls, a campaign, a callback) and on a browser (web) or text call, the agent waits for the person who picked up to speak first, the way a human telecaller lets the other side say hello, then says its first_message (a call's own first_message when one was sent); if the person says nothing for silence_wait_secs, it says it anyway. Use human when your carrier reports a call as answered while the phone is still ringing, so the opening line is never spoken into the ringing and lost. Incoming calls are answered with the first_message whatever this says. On a flow agent the start node's greeting waits the same way. A realtime session never plays the first_message either way. Always returned: agent on agents saved before this field existed.",
+                "enum": [
+                  "agent",
+                  "human"
+                ],
+                "type": "string"
               }
             },
             "required": [
@@ -31432,7 +32181,8 @@
               "silence_check_ins",
               "silence_mode",
               "silence_hang_up",
-              "silence_timeout_secs"
+              "silence_timeout_secs",
+              "speaks_first"
             ],
             "type": "object"
           },
@@ -32041,8 +32791,8 @@
                     "type": "object"
                   },
                   "prompt": {
-                    "description": "What the analysis should summarise or extract, in your words: the instruction the model reads beside the transcript. At most 2000 characters. {{variable}} placeholders render with the same rules as system_prompt: the call's variables (for example {{customer_name}}) and pre-call tool outputs as {{tool_name.key}}. A placeholder with no value renders empty. For example: Write the summary in {{summary_language}}.",
-                    "maxLength": 2000,
+                    "description": "What the analysis should summarise or extract, in your words: the instruction the model reads beside the transcript. At most 8000 characters. {{variable}} placeholders render with the same rules as system_prompt: the call's variables (for example {{customer_name}}) and pre-call tool outputs as {{tool_name.key}}. A placeholder with no value renders empty. For example: Write the summary in {{summary_language}}.",
+                    "maxLength": 8000,
                     "type": "string"
                   },
                   "success_criteria": {
@@ -32097,7 +32847,7 @@
             ]
           },
           "behavior": {
-            "description": "How the agent takes turns with the caller, whether it knows the date, and what it does when the caller goes quiet. Unlike other nested blocks, PATCH merges it field by field: omitted fields keep their current value and {} changes nothing; a sent pass_through replaces the whole list. null resets it to the defaults (interruptions normal, adaptive_interruptions true, pass_through [], date_awareness true, silence_wait_secs 10, silence_check_ins 1, silence_mode check_in, silence_hang_up true, silence_timeout_secs 30).",
+            "description": "How the agent takes turns with the caller, whether it knows the date, what it does when the caller goes quiet, and who speaks first. Unlike other nested blocks, PATCH merges it field by field: omitted fields keep their current value and {} changes nothing; a sent pass_through replaces the whole list. null resets it to the defaults (interruptions normal, adaptive_interruptions true, pass_through [], date_awareness true, silence_wait_secs 10, silence_check_ins 1, silence_mode check_in, silence_hang_up true, silence_timeout_secs 30, speaks_first agent).",
             "oneOf": [
               {
                 "type": "null"
@@ -32174,6 +32924,15 @@
                     "maximum": 60,
                     "minimum": 5,
                     "type": "integer"
+                  },
+                  "speaks_first": {
+                    "default": "agent",
+                    "description": "Who speaks first when a call connects. agent (the default, and the behaviour before this setting existed): the agent says its first_message as soon as the call connects. human: on an outgoing call (POST /v2/calls, a campaign, a callback) and on a browser (web) or text call, the agent waits for the person who picked up to speak first, the way a human telecaller lets the other side say hello, then says its first_message (a call's own first_message when one was sent); if the person says nothing for silence_wait_secs, it says it anyway. Use human when your carrier reports a call as answered while the phone is still ringing, so the opening line is never spoken into the ringing and lost. Incoming calls are answered with the first_message whatever this says. On a flow agent the start node's greeting waits the same way. A realtime session never plays the first_message either way. Trimmed and lower-cased; any other value, including an empty string, is 400 invalid_request naming behavior.speaks_first.",
+                    "enum": [
+                      "agent",
+                      "human"
+                    ],
+                    "type": "string"
                   }
                 },
                 "type": "object"
@@ -32729,8 +33488,8 @@
                     "type": "object"
                   },
                   "prompt": {
-                    "description": "What the analysis should summarise or extract, in your words: the instruction the model reads beside the transcript. At most 2000 characters. {{variable}} placeholders render with the same rules as system_prompt: the call's variables (for example {{customer_name}}) and pre-call tool outputs as {{tool_name.key}}. A placeholder with no value renders empty. For example: Write the summary in {{summary_language}}.",
-                    "maxLength": 2000,
+                    "description": "What the analysis should summarise or extract, in your words: the instruction the model reads beside the transcript. At most 8000 characters. {{variable}} placeholders render with the same rules as system_prompt: the call's variables (for example {{customer_name}}) and pre-call tool outputs as {{tool_name.key}}. A placeholder with no value renders empty. For example: Write the summary in {{summary_language}}.",
+                    "maxLength": 8000,
                     "type": "string"
                   },
                   "success_criteria": {
@@ -32785,7 +33544,7 @@
             ]
           },
           "behavior": {
-            "description": "How the agent takes turns with the caller, whether it knows the date, and what it does when the caller goes quiet. Unlike other nested blocks, PATCH merges it field by field: omitted fields keep their current value and {} changes nothing; a sent pass_through replaces the whole list. null resets it to the defaults (interruptions normal, adaptive_interruptions true, pass_through [], date_awareness true, silence_wait_secs 10, silence_check_ins 1, silence_mode check_in, silence_hang_up true, silence_timeout_secs 30).",
+            "description": "How the agent takes turns with the caller, whether it knows the date, what it does when the caller goes quiet, and who speaks first. Unlike other nested blocks, PATCH merges it field by field: omitted fields keep their current value and {} changes nothing; a sent pass_through replaces the whole list. null resets it to the defaults (interruptions normal, adaptive_interruptions true, pass_through [], date_awareness true, silence_wait_secs 10, silence_check_ins 1, silence_mode check_in, silence_hang_up true, silence_timeout_secs 30, speaks_first agent).",
             "oneOf": [
               {
                 "type": "null"
@@ -32862,6 +33621,15 @@
                     "maximum": 60,
                     "minimum": 5,
                     "type": "integer"
+                  },
+                  "speaks_first": {
+                    "default": "agent",
+                    "description": "Who speaks first when a call connects. agent (the default, and the behaviour before this setting existed): the agent says its first_message as soon as the call connects. human: on an outgoing call (POST /v2/calls, a campaign, a callback) and on a browser (web) or text call, the agent waits for the person who picked up to speak first, the way a human telecaller lets the other side say hello, then says its first_message (a call's own first_message when one was sent); if the person says nothing for silence_wait_secs, it says it anyway. Use human when your carrier reports a call as answered while the phone is still ringing, so the opening line is never spoken into the ringing and lost. Incoming calls are answered with the first_message whatever this says. On a flow agent the start node's greeting waits the same way. A realtime session never plays the first_message either way. Trimmed and lower-cased; any other value, including an empty string, is 400 invalid_request naming behavior.speaks_first.",
+                    "enum": [
+                      "agent",
+                      "human"
+                    ],
+                    "type": "string"
                   }
                 },
                 "type": "object"
@@ -33352,6 +34120,13 @@
           "generation": {
             "minimum": 1,
             "type": "integer"
+          },
+          "insights": {
+            "$ref": "#/components/schemas/CallInsights"
+          },
+          "insights_version": {
+            "description": "The version of the call insights definition that produced insights, such as v9. Present only with insights.",
+            "type": "string"
           },
           "outcome": {
             "description": "The name the analysis chose from the agent revision's analysis.outcomes. Present on a completed analysis that chose one, and as no_response on a result skipped as no_conversation (the call connected, but the caller never spoke); absent otherwise. The call object's top-level outcome carries the same name (null when there is none).",
@@ -33891,8 +34666,10 @@
                   "type": "string"
                 },
                 "mode": {
+                  "description": "consult: an Ask the team side call; it never hands the call to a person (handling stays ai).",
                   "enum": [
-                    "talk"
+                    "talk",
+                    "consult"
                   ],
                   "type": "string"
                 },
@@ -33954,6 +34731,10 @@
           },
           "id": {
             "type": "string"
+          },
+          "insights": {
+            "$ref": "#/components/schemas/CallInsights",
+            "description": "The call insights: the same object as analysis.insights. On every call object: GET /v2/calls/{id}, list_calls (a numbered page filters with interest=) and every webhook's data.call, once the call's completed analysis has them; absent otherwise (not analysed yet, no insights, or the content was removed), never null. Events sent before the analysis (call.queued, call.started, call.completed and the other endings) do not have it; read it from call.analysis.completed, call.processed or GET."
           },
           "metadata": {
             "additionalProperties": {
@@ -34163,6 +34944,13 @@
             "minimum": 1,
             "type": "integer"
           },
+          "insights": {
+            "$ref": "#/components/schemas/CallInsights"
+          },
+          "insights_version": {
+            "description": "The version of the call insights definition that produced insights, such as v9. Present only with insights.",
+            "type": "string"
+          },
           "outcome": {
             "description": "The name the analysis chose from the agent revision's analysis.outcomes. Present on a completed analysis that chose one, and as no_response on a result skipped as no_conversation (the call connected, but the caller never spoke); absent otherwise. The call object's top-level outcome carries the same name (null when there is none).",
             "type": "string"
@@ -34293,6 +35081,360 @@
         "required": [
           "nodes_visited",
           "variables"
+        ],
+        "type": "object"
+      },
+      "CallInsights": {
+        "description": "The call insights: the same fixed object on every analysed call, whatever the agent's output_schema asks for, from a second post-call request beside the analysis. Present on a completed analysis whose insights request succeeded; absent when analysis is off or skipped (no conversation, not connected), on an uploaded recording's analysis, on calls analysed before insights existed, and when the insights request could not be made or did not succeed (the analysis itself is never held back by it). Every key is present: a value the caller's words did not show is null (or unclear where the field has it), lists are [] when empty, and a value the model gave outside a field's allowed values is returned as null. insights_version beside it names the definition that produced it. The call object carries the same object as its top-level insights. Filter webhook subscriptions on analysis.insights.<field> for the fields with a fixed set of values, and a numbered page of list_calls (and get_call_summary) on interest.",
+        "properties": {
+          "agent_issues": {
+            "description": "Each clear agent mistake seen in the transcript; empty when there were none.",
+            "items": {
+              "enum": [
+                "misheard",
+                "ignored_question",
+                "wrong_info",
+                "repeated_itself",
+                "talked_over_caller",
+                "wrong_language",
+                "too_long",
+                "robotic",
+                "weak_objection_handling",
+                "missed_next_step",
+                "ended_abruptly",
+                "pushy"
+              ],
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "agent_score": {
+            "description": "How well the agent handled this call, whatever the caller decided: 5 understood the caller, answered correctly and moved to the right next step; 4 small slips; 3 clear problems; 2 problems that probably changed the result; 1 a broken call. null when there was no real conversation to judge.",
+            "maximum": 5,
+            "minimum": 1,
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "ai_reaction": {
+            "description": "How the caller reacted to talking with an AI: not_raised, asked_if_ai (asked whether it is a robot or a recording), fine_with_ai (knew or found out and carried on) or disliked_ai (complained about, mocked or refused to talk to a bot).",
+            "enum": [
+              "not_raised",
+              "asked_if_ai",
+              "fine_with_ai",
+              "disliked_ai",
+              null
+            ],
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "budget": {
+            "description": "The budget, amount or price range the caller stated, in their terms; null if they stated none.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "call_type": {
+            "description": "What kind of call it was: genuine (a real person engaged with the call's purpose at any level, a clear no included), no_conversation (only a greeting or a word or two, or the line dropped before any real exchange), wrong_person (the number belongs to someone else), machine (voicemail, an IVR menu, a call-screening assistant or a recorded message), test_call (someone testing the agent, such as the business's own staff), prank (deliberately not serious) or abusive.",
+            "enum": [
+              "genuine",
+              "no_conversation",
+              "wrong_person",
+              "machine",
+              "test_call",
+              "prank",
+              "abusive",
+              null
+            ],
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "callback_at": {
+            "description": "When the caller asked to be called back, as YYYY-MM-DDTHH:MM in India time, resolved against the call's date (a day without a time is T10:00); null if no time was given.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "coaching_tip": {
+            "description": "The one change to the agent that would fix its most costly mistake on this call, in at most 25 words. Given only when agent_score is 3 or lower; null otherwise.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "decision_maker": {
+            "description": "Whether the caller can decide on their own: no when they said someone else decides or they must ask a spouse, family, boss or partner first.",
+            "enum": [
+              "yes",
+              "no",
+              "unclear",
+              null
+            ],
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "emotion": {
+            "description": "The caller's strongest emotion in the call; calm when nothing stands out, rushed when they were busy and wanted to end quickly.",
+            "enum": [
+              "calm",
+              "happy",
+              "curious",
+              "confused",
+              "hesitant",
+              "rushed",
+              "irritated",
+              "angry",
+              "anxious",
+              "sad",
+              null
+            ],
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "intent": {
+            "description": "What the caller wants or why they engaged, in at most 15 words; null when they showed no intent of their own.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "interest": {
+            "description": "How keen the caller is on what the call offered or asked of them: hot (agreed to a concrete next step or gave details to proceed), warm (real interest, specific questions, no commitment), cold (engaged but noncommittal), not_interested, not_applicable (nothing to accept: a support or information call) or unclear.",
+            "enum": [
+              "hot",
+              "warm",
+              "cold",
+              "not_interested",
+              "not_applicable",
+              "unclear",
+              null
+            ],
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "key_quote": {
+            "description": "The one caller line that best shows their stance or need, exactly as transcribed, at most 200 characters; null if the caller said nothing telling.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "language": {
+            "description": "The language the caller mostly spoke. hinglish: Hindi and English mixed in the same sentences.",
+            "enum": [
+              "english",
+              "hindi",
+              "hinglish",
+              "gujarati",
+              "marathi",
+              "tamil",
+              "telugu",
+              "kannada",
+              "malayalam",
+              "bengali",
+              "punjabi",
+              "odia",
+              "urdu",
+              "other",
+              "unclear",
+              null
+            ],
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "next_action": {
+            "description": "What the business should do next for this caller: callback (agreed to or asked for a call back), send_details (asked for details, a link, a brochure or WhatsApp), human_followup (needs a person), schedule_meeting (a visit, demo or meeting), retry_later (no real conversation happened), no_action or stop_calling (asked not to be called again).",
+            "enum": [
+              "callback",
+              "send_details",
+              "human_followup",
+              "schedule_meeting",
+              "retry_later",
+              "no_action",
+              "stop_calling",
+              null
+            ],
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "next_action_note": {
+            "description": "The specific follow-up the caller expects, in at most 20 words; null if nothing specific.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "objections": {
+            "description": "Each concern or reason for hesitating the caller raised, at most 5; empty when there were none.",
+            "items": {
+              "properties": {
+                "detail": {
+                  "description": "The concern in a few words.",
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "type": {
+                  "description": "The kind of concern. did_not_enquire: says they never asked for this call; ai_concern: does not want to talk to a bot or doubts it; busy_now: cannot talk right now.",
+                  "enum": [
+                    "price",
+                    "trust",
+                    "timing",
+                    "no_need",
+                    "already_has",
+                    "competitor",
+                    "needs_approval",
+                    "product_fit",
+                    "location",
+                    "did_not_enquire",
+                    "language",
+                    "ai_concern",
+                    "busy_now",
+                    "other",
+                    null
+                  ],
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                }
+              },
+              "type": "object"
+            },
+            "maxItems": 5,
+            "type": "array"
+          },
+          "preferred_language": {
+            "description": "The language the caller asked for, or clearly wanted, when it differs from the language the agent spoke; null when the caller was fine with it.",
+            "enum": [
+              "english",
+              "hindi",
+              "hinglish",
+              "gujarati",
+              "marathi",
+              "tamil",
+              "telugu",
+              "kannada",
+              "malayalam",
+              "bengali",
+              "punjabi",
+              "odia",
+              "urdu",
+              "other",
+              null
+            ],
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "questions": {
+            "description": "The caller's real questions, at most 5, each in a few words; empty when there were none.",
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 5,
+            "type": "array"
+          },
+          "sentiment": {
+            "description": "The caller's overall attitude during the call.",
+            "enum": [
+              "positive",
+              "neutral",
+              "negative",
+              "mixed",
+              null
+            ],
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "sentiment_trend": {
+            "description": "How the caller's attitude changed from the start of the call to the end.",
+            "enum": [
+              "improved",
+              "steady",
+              "worsened",
+              null
+            ],
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "sophistication": {
+            "description": "How well the caller understands and expresses themselves on this topic; never judged from language, accent or speech-recognition errors. unclear when there was too little caller speech.",
+            "enum": [
+              "high",
+              "medium",
+              "low",
+              "unclear",
+              null
+            ],
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "timeline": {
+            "description": "When the caller said they want to act, in their terms; null if they did not say.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "unanswered": {
+            "description": "Caller questions the agent did not answer, dodged or answered wrongly, at most 5; empty when every question was answered.",
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 5,
+            "type": "array"
+          }
+        },
+        "required": [
+          "call_type",
+          "interest",
+          "intent",
+          "sentiment",
+          "sentiment_trend",
+          "emotion",
+          "sophistication",
+          "language",
+          "preferred_language",
+          "decision_maker",
+          "budget",
+          "timeline",
+          "objections",
+          "questions",
+          "unanswered",
+          "next_action",
+          "callback_at",
+          "next_action_note",
+          "ai_reaction",
+          "agent_score",
+          "agent_issues",
+          "coaching_tip",
+          "key_quote"
         ],
         "type": "object"
       },
@@ -36080,19 +37222,22 @@
       },
       "Handoff": {
         "additionalProperties": false,
-        "description": "A live human takeover of a call in progress (a phone call, or a web call rung out to the person).",
+        "description": "A live human takeover of a call in progress (a phone call, or a web call rung out to the person), or with mode consult an Ask the team side call to a teammate.",
         "properties": {
           "after_human": {
+            "description": "end_call: the call ends when the person hangs up. resume (mode consult): the agent carries on with the caller after the side call.",
             "enum": [
-              "end_call"
+              "end_call",
+              "resume"
             ],
             "type": "string"
           },
           "ai": {
-            "description": "What the agent does once the person joins. paused: it stays on the call, silent, and the call is recorded, transcribed and billed as before. leave: after its one hand-over line it leaves the call; Mirai only connects the caller and the person, nothing more is recorded or transcribed, and that time bills the line only (Mirai numbers only).",
+            "description": "What the agent does once the person joins. on (mode consult only): the agent keeps the call and keeps talking with the caller throughout. paused: it stays on the call, silent, and the call is recorded, transcribed and billed as before. leave: after its one hand-over line it leaves the call; Mirai only connects the caller and the person, nothing more is recorded or transcribed, and that time bills the line only (Mirai numbers only).",
             "enum": [
               "paused",
-              "leave"
+              "leave",
+              "on"
             ],
             "type": "string"
           },
@@ -36124,6 +37269,44 @@
             "required": [
               "type",
               "to"
+            ],
+            "type": "object"
+          },
+          "consult": {
+            "description": "Present only on mode consult (Ask the team): what was asked and what the teammate said.",
+            "properties": {
+              "answer": {
+                "description": "The teammate's answer as the agent understood it; empty until (or unless) they answered.",
+                "maxLength": 500,
+                "type": "string"
+              },
+              "max_secs": {
+                "description": "consult_max_secs: the longest the side call could run once the teammate picked up.",
+                "maximum": 90,
+                "minimum": 20,
+                "type": "integer"
+              },
+              "outcome": {
+                "description": "How it went: answered, no_answer_given, teammate_hung_up, timeout, caller_gone, teammate_wants_call or failed once the teammate picked up; for a side call nobody picked up, the ring's reason (no_answer, busy, expired, dial_failed, ...). Absent while it is under way.",
+                "type": "string"
+              },
+              "question": {
+                "maxLength": 300,
+                "type": "string"
+              },
+              "secs": {
+                "description": "How long the side call ran from the teammate's answer.",
+                "minimum": 0,
+                "type": "number"
+              },
+              "turns": {
+                "minimum": 0,
+                "type": "integer"
+              }
+            },
+            "required": [
+              "question",
+              "answer"
             ],
             "type": "object"
           },
@@ -36179,8 +37362,10 @@
             "type": "object"
           },
           "mode": {
+            "description": "talk: a live takeover (a person joins the call). consult: Ask the team, a side call to a teammate with one question while the caller stays with the agent; the caller never hears it and the call stays the agent's (consult).",
             "enum": [
-              "talk"
+              "talk",
+              "consult"
             ],
             "type": "string"
           },
@@ -36200,7 +37385,7 @@
             "type": "string"
           },
           "reason": {
-            "description": "Why it ended. no_answer: a dial_out ring nobody picked up (rang out, declined or unreachable). busy: the number was busy. dial_failed: the number could not be called. join_failed: the person answered and was never joined. expired: the window ran out.",
+            "description": "Why it ended. For mode consult once the teammate picked up: answered, no_answer_given (they had no answer), teammate_hung_up, timeout (consult_max_secs ran out), caller_gone, teammate_wants_call (they asked to speak to the caller) or failed. no_answer: a dial_out ring nobody picked up (rang out, declined or unreachable). busy: the number was busy. dial_failed: the number could not be called. join_failed: the person answered and was never joined. expired: the window ran out.",
             "enum": [
               "expired",
               "caller_left",
@@ -36214,7 +37399,14 @@
               "worker_unsupported",
               "no_answer",
               "busy",
-              "dial_failed"
+              "dial_failed",
+              "answered",
+              "no_answer_given",
+              "teammate_hung_up",
+              "timeout",
+              "caller_gone",
+              "teammate_wants_call",
+              "failed"
             ],
             "type": "string"
           },
