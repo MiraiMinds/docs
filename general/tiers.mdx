@@ -36,7 +36,7 @@ and all ₹100 is call credit. [Go live](/v2/go-live) has the steps.
 | T3 | ₹3 / minute | ₹75,000 | All models and features; Single-prompt and node-based agents; Bring your own telco, WhatsApp or browser calling; Mirai phone calling and call insights included; Top up anytime at the same rate: ₹3 / minute |
 | T1 | ₹1 / minute | ₹1,50,000 | All models and features; Single-prompt and node-based agents; Bring your own telco, WhatsApp or browser calling; Optional Mirai phone calling: ₹0.30/min; Call insights on by default: ₹0.20/min; turn them off in Billing; Top up anytime at the same rate: ₹1 / minute |
 
-T3 and T1 are minimum monthly spend plans, funded upfront. Paid workspace usage counts towards the minimum; any unused minimum is settled from the wallet at the end of the billing month. Promotional credit does not count towards the minimum. Extra top-up credit carries forward. Existing agreements keep their recorded terms. All prices exclude GST.
+T3 and T1 are monthly commitment plans: each month the commitment is credited to your wallet, and your calls draw on it. Anything unused rolls over and never expires. Promotional credit does not count towards the commitment. Extra top-up credit carries forward too. Existing agreements keep their recorded terms. All prices exclude GST.
 
 **Enterprise:** Custom voices, Dedicated deployment, SLA, A dedicated point of contact. Contact us for a custom plan. Top up anytime at the same rate.
 
@@ -72,11 +72,10 @@ rate.
   pays your months, write to
   [help@miraiminds.co](mailto:help@miraiminds.co?subject=Change%20my%20plan)
   to move up.
-- **Commitments are minimum spend.** Fund the minimum upfront each month. Paid
-  workspace usage counts towards it. At the end of the billing month, only the
-  unused minimum is settled from your wallet. Extra top-up credit carries forward.
-  Promotional credit does not count towards the minimum. Existing agreements
-  retain their recorded terms.
+- **Unused commitment rolls over.** Each month the commitment is credited to
+  your wallet, and your calls draw on it. Anything unused rolls over and never
+  expires. Extra top-up credit carries forward too. Promotional credit does not
+  count towards the commitment. Existing agreements keep their recorded terms.
 - **Top up at the same rate.** Credit you add is spent at your plan's rate.
 
 Prices exclude GST. Calls are billed in 10-second blocks.
@@ -165,7 +164,7 @@ T3 agent usage: ₹70,000
 T1 agent usage: ₹23,450
 ```
 
-These are base voice usage charges, before T1 telco and insights add-ons. T3 and T1 monthly commitments still apply. T5 has no monthly commitment. The monthly minimum is funded upfront; paid usage counts towards it, and only a shortfall is settled at month end. Extra top-up credit carries forward.
+These are base voice usage charges, before T1 telco and insights add-ons. T3 and T1 monthly commitments still apply. T5 has no monthly commitment. Each month the commitment is credited to your wallet, and anything unused rolls over and never expires. Extra top-up credit carries forward too.
 
 {/* pricing:forecast:end */}
 
@@ -197,9 +196,9 @@ curl https://sandbox.voice.miraiminds.co/v2/wallet \
   whenever you need it. On T3 and T1, each monthly commitment is credited to
   the same wallet. A sandbox has its ₹200 starter credit; for more,
   [go live](/v2/go-live).
-- **Top-up credit carries forward.** The monthly minimum still applies to T3
-  and T1. In **Billing**, review paid usage, the remaining minimum and promotional
-  credit. Each month-end shortfall appears separately in your wallet statement.
+- **Credit carries forward.** On T3 and T1, anything unused from the monthly
+  commitment rolls over and never expires. Top-up credit carries forward too. In
+  **Billing**, review paid usage and promotional credit.
 - **The ledger is the source of truth** for reconciliation:
   [`GET /v2/wallet/transactions`](/v2/wallet#list-transactions).
 

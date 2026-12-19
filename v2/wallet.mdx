@@ -277,7 +277,7 @@ The ledger. One row per credit or debit, newest first.
 | `reference` | string | The id of the thing billed: the `tts_…` request id on a `tts` row (on a text-to-speech stream row, the socket's `session_id` and `#` the row's number); the `fgen_…` generation id, or the `ftr_…` transcription id, on a `flow_generation` row; the `trn_…` job id on a `transcription` row. |
 | `quantity` | number | How much was billed: characters on an HTTP `tts` row (a stream row has none and carries `billed_seconds` and `per_min_inr` instead), tokens (input plus output) on a `flow_generation` row, seconds of audio (rounded up) on a `transcription` row. |
 | `description` | string | Human-readable. Do not parse it. |
-| `promotional_inr` | number | Promotional credit granted on a `promotion` row, or the portion of a debit paid with promotional credit. Omitted when zero. Promotional credit does not count towards a monthly minimum. |
+| `promotional_inr` | number | Promotional credit granted on a `promotion` row, or the portion of a debit paid with promotional credit. Omitted when zero. Promotional credit does not count towards a monthly commitment. |
 | `pricing` | object | The rates snapshotted when the call was admitted: voice AI, optional T1 insights, and any managed provider rate and billing block. Absent on historical rows. |
 
 The call amount combines voice and insights at the voice billing block, rounds
@@ -437,17 +437,16 @@ starter credit; for more, [go live](/v2/go-live).
 
 <OutOfCredit />
 
-Credit is spent at your workspace's agreed rates. New T3 and T1 agreements
-fund their monthly minimum upfront into this wallet. Paid usage counts towards
-the minimum; any unused minimum is debited at the end of the billing month as a
-`monthly_minimum` transaction. The minimum is not an extra fee on top of usage.
-Top-ups above it remain available. Existing agreements retain their recorded
-funding terms.
+Credit is spent at your workspace's agreed rates. On T3 and T1, each month the
+commitment is credited to this wallet, and your calls draw on it. Anything
+unused rolls over and never expires. Top-up credit carries forward too. The
+commitment is not an extra fee on top of usage. Existing agreements keep their
+recorded terms: where an older agreement settles an unused minimum at the end
+of the billing month, that debit appears as a `monthly_minimum` transaction.
 
 Promotional offers appear as `promotion` credits and are used before paid
-credit. They do not replace upfront monthly funding or satisfy the minimum.
-The **Billing** page shows your promotional balance, billing period and
-minimum-spend progress.
+credit. They do not count towards the monthly commitment. The **Billing** page
+shows your promotional balance and billing period.
 
 A credit appears as a `credit` row and takes effect immediately. Your live
 balance is always `GET /v2/wallet`, and on the **Developers** page of the
