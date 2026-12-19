@@ -53,7 +53,7 @@
 - Rebuild after every API release that changes an endpoint:
   `python3 scripts/build_api_reference.py` (reads the live Postman collection and
   `GET /v2/schema`); `--check` exits 1 when the committed files are stale.
-- Fix wording at the source: the Postman spec in `MiraiMinds/mirai-voice`
+- Fix wording at the source: the Postman spec in `infinite-inference/mirai-voice`
   (`scripts/postman/spec/`). Hand-written pages are `api-reference/introduction.mdx`,
   `api-reference/postman.mdx`, `api-reference/calls/start-a-browser-call.mdx` and
   `api-reference/speech-to-text/speech-to-text.mdx`.

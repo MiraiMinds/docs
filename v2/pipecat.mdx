@@ -150,7 +150,7 @@ Earlier, with the same setup, we ran 12 and then 16 simultaneous phone calls thr
 to the speech engine: 235 and 262 conversational turns, about a fifth of them
 interrupted by the caller. Every call played with no audible gaps and no
 errors, and every sentence arrived in order. The
-[test harness](https://github.com/MiraiMinds/pipecat-mirai/tree/main/benchmarks/customer-e2e)
+[test harness](https://github.com/infinite-inference/pipecat-mirai/tree/main/benchmarks/customer-e2e)
 is in the repository.
 
 We also measured the output lead on its own, with stalls of 50 to 250 ms every
@@ -225,12 +225,12 @@ behaviour), and the first audio of each sentence waits until 150 ms is in hand
 
 ```bash
 export MIRA_API_KEY='your_api_key'
-uv run https://raw.githubusercontent.com/MiraiMinds/pipecat-mirai/main/examples/foundational/01-say-hello.py --voice shruti
+uv run https://raw.githubusercontent.com/infinite-inference/pipecat-mirai/main/examples/foundational/01-say-hello.py --voice shruti
 ```
 
 This speaks one line through a real Pipecat pipeline and saves it as
 `hello.wav`. It uses a few paise of credit.
-[`03-websocket-say-hello.py`](https://github.com/MiraiMinds/pipecat-mirai/blob/main/examples/foundational/03-websocket-say-hello.py)
+[`03-websocket-say-hello.py`](https://github.com/infinite-inference/pipecat-mirai/blob/main/examples/foundational/03-websocket-say-hello.py)
 does the same over the WebSocket, feeding the reply in a few words at a time
 the way an LLM would.
 
@@ -352,7 +352,7 @@ delete the voice-list patch, and the 24 kHz warning goes away. Your key, voices
 and billing stay the same.
 
 <CardGroup cols={2}>
-  <Card title="pipecat-mirai on GitHub" icon="github" href="https://github.com/MiraiMinds/pipecat-mirai">
+  <Card title="pipecat-mirai on GitHub" icon="github" href="https://github.com/infinite-inference/pipecat-mirai">
     Source, a Twilio phone-bot example and the phone-call benchmarks.
   </Card>
   <Card title="Streaming text to speech" icon="bolt" href="/v2/tts-websocket">
